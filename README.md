@@ -1,4 +1,5 @@
 # Study Tutor
+# !!! AI SLOP ALERT !!!
 
 A personal tutor for every course of a university semester, built on [Claude Code](https://code.claude.com/docs/en/overview).
 
