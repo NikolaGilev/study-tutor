@@ -1,0 +1,2285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study tutor</title>
+<style>
+:root{
+  --bg:#f6f5f1; --panel:#ffffff; --ink:#1d1d1f; --muted:#66676d; --line:#dcdad3;
+  --accent:#1f5fbf; --accent-ink:#ffffff; --user:#e4ecfa; --warn:#955400; --danger:#b3261e; --code:#eeede7;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#17181b; --panel:#202226; --ink:#ececee; --muted:#9d9ea5; --line:#363940;
+    --accent:#86b4ff; --accent-ink:#0b1830; --user:#25354f; --warn:#e3ad52; --danger:#ff8a80; --code:#2a2d33;
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+button,select,textarea,input{font:inherit;color:inherit}
+[hidden]{display:none !important}
+.col{max-width:840px;margin:0 auto;width:100%}
+.spacer{flex:1}
+
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:6px 16px}
+header .col{display:flex;align-items:center;gap:8px}
+header button{flex:none;white-space:nowrap;font-size:13px;line-height:1.35;padding:3px 10px;border-radius:8px}
+.dot{width:9px;height:9px;border-radius:50%;background:#3a9d5d;flex:none}
+.dot.busy{background:var(--warn);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.sub{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+header strong{white-space:nowrap}
+#course{flex:0 1 auto;min-width:0;max-width:min(280px,40vw);text-overflow:ellipsis;border:1px solid var(--line);border-radius:8px;
+  background:var(--panel);padding:2px 6px;font-size:13.5px;font-weight:600;cursor:pointer}
+#course:disabled{cursor:default;opacity:.6}
+button.progbtn{flex:0 1 auto;display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;color:var(--muted);
+  border-radius:999px;padding:3px 10px;white-space:nowrap}
+.progbtn .progsum{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.progbtn b{color:var(--ink);font-variant-numeric:tabular-nums}
+.progbtn .caret{font-size:12px}
+header .prog{display:block;margin-top:5px}
+.count{display:inline-block;min-width:1.6em;margin-left:5px;padding:0 5px;border-radius:999px;background:var(--code);
+  font-size:12px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
+@media (max-width:640px){
+  header .col:first-child{flex-wrap:wrap;row-gap:6px}
+  header .col:first-child>.spacer{display:none}
+  #course{flex:1 1 0;max-width:none}
+  button.progbtn{order:9;flex:1 1 100%}
+}
+.proghead{display:none;gap:10px;font-size:13px;color:var(--muted);margin-bottom:4px;min-width:0}
+.proghead b{color:var(--ink);font-weight:600}
+.proghead>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.track{display:flex;gap:2px}
+.seg{min-width:0;flex-basis:0}
+.bar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .4s}
+.seg.cur .bar{background:color-mix(in srgb,var(--accent) 25%,var(--line))}
+.seglbl{display:none;font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg.cur .seglbl{color:var(--ink);font-weight:600}
+.prog.open .proghead{display:flex}
+.prog.open .seglbl{display:block}
+.prog.open .bar{height:7px;border-radius:4px}
+.late{color:var(--danger) !important;font-weight:600}
+
+/* focus timer: a clock per question, alerts, and the time spent on the session */
+.clock{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock.over{color:var(--warn);font-weight:600}
+.nudge{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;padding:7px 12px;border-radius:10px;
+  font-size:14px;color:var(--warn);border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.nudge.late{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,transparent)}
+.nudge span{flex:1;min-width:0}
+
+main{flex:1;overflow-y:auto;padding:24px 20px 10px}
+.msg{margin:0 0 22px}
+.msg.user{display:flex;justify-content:flex-end}
+.bubble{background:var(--user);border-radius:14px 14px 4px 14px;padding:9px 14px;max-width:86%;
+  white-space:pre-wrap;overflow-wrap:anywhere}
+.who{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.error{border:1px solid var(--danger);color:var(--danger);border-radius:10px;padding:8px 12px;margin-top:8px;
+  white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.welcome{border:1px dashed var(--line);border-radius:14px;padding:16px 20px;color:var(--muted)}
+.welcome strong{color:var(--ink)}
+figure.drawing{margin:8px 0 2px;white-space:normal}
+figure.drawing img{display:block;max-width:100%;max-height:260px;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:zoom-in}
+figure.drawing figcaption{font-size:12.5px;color:var(--muted);margin-top:3px}
+figure.drawing details{font-size:12.5px;color:var(--muted)}
+figure.drawing summary{cursor:pointer}
+figure.drawing pre{white-space:pre-wrap;margin:4px 0 0;font-size:12px}
+
+.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}
+.md p{margin:.55em 0}
+.md h2,.md h3,.md h4,.md h5{line-height:1.3;margin:1.1em 0 .4em}
+.md h2{font-size:1.3em}.md h3{font-size:1.15em}.md h4,.md h5{font-size:1em}
+.md ul,.md ol{margin:.45em 0;padding-left:1.5em}
+.md li{margin:.2em 0}
+.md hr{border:0;border-top:1px solid var(--line);margin:1.1em 0}
+.md code{background:var(--code);border-radius:5px;padding:.08em .35em;font:.9em ui-monospace,SFMono-Regular,Menlo,monospace}
+.md pre{background:var(--code);border-radius:10px;padding:10px 12px;overflow-x:auto}
+.md pre code{background:none;padding:0}
+.md li pre{margin:.4em 0}
+.md blockquote{margin:.6em 0;padding:.1em 0 .1em 12px;border-left:3px solid var(--line);color:var(--muted)}
+.md a{color:var(--accent)}
+.tablewrap{overflow-x:auto;margin:.6em 0}
+.md table{border-collapse:collapse;font-size:.95em}
+.md th,.md td{border:1px solid var(--line);padding:5px 10px;text-align:left;vertical-align:top}
+.md th{background:var(--code)}
+.slide{display:block;margin:.7em 0;white-space:normal}
+.slide img{display:block;max-width:100%;max-height:460px;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:zoom-in}
+.slidecap{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.slidecap b{color:var(--ink);font-weight:600}
+.slidemiss{display:block;border:1px dashed var(--line);border-radius:8px;padding:8px 12px;font-size:13.5px;color:var(--muted)}
+.pq .slide{display:none}
+#lightbox{cursor:zoom-out;padding:20px;background:rgba(0,0,0,.82)}
+#lightbox figure{margin:0;max-width:100%;max-height:100%;display:flex;flex-direction:column;align-items:center;gap:8px}
+#lightbox img{max-width:100%;max-height:calc(100vh - 90px);background:#fff;border-radius:8px}
+#lightbox figcaption{color:#fff;font-size:14px;text-align:center}
+
+footer{background:var(--panel);border-top:1px solid var(--line);padding:10px 20px 12px;max-height:62vh;overflow-y:auto}
+.status{font-size:13.5px;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--warn);animation:pulse 1s infinite}
+textarea{width:100%;resize:none;background:var(--bg);border:1px solid var(--line);border-radius:9px;
+  padding:7px 10px;min-height:38px;max-height:200px;outline:none;display:block}
+textarea:focus,input:focus,select:focus{border-color:var(--accent);outline:2px solid color-mix(in srgb,var(--accent) 30%,transparent);outline-offset:0}
+.part{display:grid;grid-template-columns:44px 1fr;gap:0 8px;margin-bottom:9px}
+.plabel{font-weight:700;color:var(--accent);padding-top:6px}
+.pq{font-size:13.5px;color:var(--muted);margin-bottom:3px}
+.pq:empty{display:none}
+.pin{display:flex;gap:6px;align-items:flex-start}
+.pin textarea{flex:1}
+.row{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}
+.hint{font-size:13px;color:var(--muted)}
+.hint.warn{color:var(--warn)}
+
+button{cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--panel);padding:6px 12px}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600;padding:7px 18px}
+button.mini{font-size:13px;padding:6px 9px;white-space:nowrap;color:var(--muted)}
+button.chip{font-size:13.5px;border-radius:999px;padding:4px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+button.link{border:0;background:none;padding:0;color:var(--accent);font-size:13px;text-decoration:underline}
+button.danger{color:var(--danger)}
+#attach{display:flex;flex-wrap:wrap;gap:8px}
+#attach:not(:empty){margin-top:9px}
+.att{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:5px 8px;font-size:13px}
+.att img{height:46px;max-width:110px;background:#fff;border-radius:5px;border:1px solid var(--line);cursor:zoom-in}
+/* pasted or dropped pictures: the answer area shows where a dragged picture lands */
+body.dropping footer{outline:2px dashed var(--accent);outline-offset:-5px}
+/* dictation: speech recognition writes into the answer box with the cursor */
+button#dictbtn.on{background:var(--danger);border-color:var(--danger);color:var(--panel);font-weight:600}
+.dictbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;padding:6px 12px;border-radius:10px;
+  font-size:14px;border:1px solid var(--line);background:var(--bg)}
+.dictbar::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--danger);animation:pulse 1.2s infinite;flex:none}
+.dictbar span{flex:1;min-width:0}
+.dictbar select{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:2px 6px;font-size:13px}
+
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:12px;z-index:10}
+.pad{background:var(--panel);border-radius:14px;padding:12px 16px 14px;width:min(1000px,100%);max-height:100%;overflow-y:auto}
+.padhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.tools{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;align-items:center}
+.tools .lbl{font-size:12.5px;color:var(--muted);width:64px;flex:none}
+button.tool{padding:4px 10px;font-size:14px;min-width:36px}
+button.tool.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+#elcustom{width:74px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:4px 8px;font-size:14px}
+#padsvg{display:block;width:100%;aspect-ratio:900/520;background:#fff;border:1px solid var(--line);border-radius:10px;
+  touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.padfoot{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}
+.padfoot select{border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:5px 8px}
+#padhint{min-height:1.5em;margin-bottom:6px}
+
+/* phone camera: a QR code for the phone's camera page; its photos are attached to the answer */
+.cam{background:var(--panel);border-radius:14px;padding:12px 16px 16px;width:min(560px,100%);max-height:100%;overflow-y:auto}
+.camgrid{display:flex;gap:18px;align-items:flex-start}
+.qr{flex:none;width:200px;line-height:0}
+.qr svg{width:100%;height:auto;border-radius:6px}
+.qr .hint{line-height:1.4}
+.camsteps{margin:0 0 12px;padding-left:1.2em;font-size:14.5px}
+.camsteps li{margin:0 0 5px}
+.camfor{display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:10px}
+.camfor select,.att select{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:3px 6px;font-size:13px}
+.camstate{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.camstate::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--warn);animation:pulse 1.4s infinite;flex:none}
+.camstate.on::before{background:#3a9d5d}
+.camlink{font-size:12.5px;color:var(--muted);margin-top:12px}
+.camlink summary{cursor:pointer}
+.camlink code{display:block;margin-top:4px;padding:6px 8px;border-radius:6px;background:var(--code);font-size:12px;overflow-wrap:anywhere;user-select:all}
+@media (max-width:520px){ .camgrid{flex-direction:column;align-items:center} }
+
+/* side chats: a question about highlighted text, answered in a panel on the right */
+#askbtn{position:fixed;z-index:6;font-size:13.5px;padding:5px 12px;border-radius:999px;background:var(--accent);
+  border-color:var(--accent);color:var(--accent-ink);font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+#side{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);z-index:5;display:flex;flex-direction:column;
+  background:var(--panel);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.16)}
+@media (min-width:1100px){ body.sideopen{padding-right:420px} #side{box-shadow:none} }
+.sidehead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+#sidelog{flex:1;overflow-y:auto;padding:14px 16px 6px;font-size:15px}
+#sidelog .msg{margin-bottom:16px}
+#sidelog .bubble{max-width:92%}
+#sidelog .slide img{max-height:300px}
+.sidefoot{border-top:1px solid var(--line);padding:10px 14px 12px}
+.quote{border-left:3px solid var(--accent);background:var(--code);border-radius:0 8px 8px 0;padding:6px 10px;
+  font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow-y:auto}
+.quotemeta{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted);margin:4px 0 16px}
+.thread{display:flex;gap:6px;align-items:flex-start;margin-bottom:8px}
+.thread>button:first-child{flex:1;min-width:0;text-align:left;padding:8px 10px}
+.tq{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px}
+.tmeta{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.msg.flash{border-radius:8px;animation:flash 1.8s ease-out}
+@keyframes flash{0%,40%{background:color-mix(in srgb,var(--accent) 16%,transparent);box-shadow:0 0 0 8px color-mix(in srgb,var(--accent) 16%,transparent)}}
+
+/* flashcards: decks from study/app/cards, graded by the student, scores kept by the server */
+.fc{background:var(--panel);border-radius:14px;padding:12px 18px 18px;width:min(760px,100%);max-height:100%;overflow-y:auto}
+.fc:focus{outline:none}
+.fchead{display:flex;align-items:center;gap:10px;margin-bottom:6px;min-width:0}
+.fchead .hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fcopts{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;margin:12px 0 16px}
+.fcopts>.lbl{font-size:13px;color:var(--muted)}
+.fcseg{display:flex;flex-wrap:wrap;gap:5px}
+.fcrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fcgrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fcchip{display:inline-flex;align-items:center;gap:6px;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px 2px 8px}
+.fcdot{width:9px;height:9px;border-radius:50%;background:var(--line);flex:none}
+.fcdot.again{background:var(--danger)} .fcdot.learning{background:var(--warn)} .fcdot.known{background:#3a9d5d}
+.fclegend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);margin-top:14px}
+.fclegend span{display:inline-flex;align-items:center;gap:5px}
+.fcmeta{display:flex;gap:10px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.fcbar{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin:4px 0 12px}
+.fcbar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.fccard{border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-height:250px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.fcprompt{font-size:13.5px;color:var(--muted)}
+.fcname{font-size:26px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.fcaka{font-size:14px;color:var(--muted);margin-top:-8px}
+.fcpic{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px;max-width:100%}
+.fcpic img{display:block;max-width:100%;height:auto}
+.fcpics{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:10px;max-width:100%}
+.fccap{font-size:12px;color:var(--muted);margin:0 0 4px}
+.fcback{width:100%;text-align:left;border-top:1px solid var(--line);padding-top:12px;font-size:15px}
+.fcback .formula{font-weight:600}
+.fcback .where{color:var(--muted);font-size:13.5px}
+.fcback ul{margin:.5em 0;padding-left:1.3em}
+.fcback li{margin:.2em 0}
+.fcconf,.fcnote{border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 9%,transparent);padding:6px 10px;border-radius:0 8px 8px 0;margin:.6em 0;font-size:14.5px}
+.fcnote{border-left-color:var(--danger);background:color-mix(in srgb,var(--danger) 8%,transparent)}
+.fcsrc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted);margin-top:8px}
+.fcgrade{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;width:100%}
+.fcgrade button{min-width:130px;line-height:1.3}
+.fcgrade small{display:block;font-size:11.5px;color:var(--muted)}
+.fcgrade .again{color:var(--danger)}
+.fclist{display:flex;flex-direction:column;gap:14px}
+.fclist .fccard{min-height:0}
+kbd{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid currentColor;border-radius:4px;padding:0 4px;opacity:.75}
+@media (max-width:560px){ .fcopts{grid-template-columns:1fr} .fccard{padding:14px 12px} .fcgrade button{min-width:0;flex:1} }
+</style>
+</head>
+<body>
+<header><div class="col">
+  <span class="dot" id="dot"></span>
+  <select id="course" aria-label="Course" title="The course you are studying. Each course keeps its own chat and progress."></select>
+  <button class="progbtn" id="progbtn" hidden aria-expanded="false" aria-controls="prog" title="Show or hide the session steps">
+    <span class="progsum" id="progsum"></span><b id="progpct"></b><span id="progtime"></span><span class="caret" id="progcaret">▾</span></button>
+  <span class="spacer"></span>
+  <button id="sidebtn" hidden aria-controls="side" title="Questions you asked about highlighted text">Side chats<span class="count" id="sidecount"></span></button>
+  <button id="fcbtn" hidden title="Practise this course's flashcards">Flashcards</button>
+  <button id="newchat">New chat</button>
+</div>
+<div class="col prog" id="prog" hidden>
+  <div class="proghead"><b id="progname"></b><span class="spacer"></span><span id="progwhere"></span><span id="progpace"></span></div>
+  <div class="track" id="progtrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Session progress"></div>
+</div></header>
+
+<main id="log"><div class="col" id="logcol"></div></main>
+
+<footer><div class="col">
+  <div class="nudge late" id="phonenote" hidden><span id="phonetext" role="status"></span><b class="clock" id="phonetime"></b></div>
+  <div class="nudge late" id="pacenote" role="status" hidden><span id="pacetext"></span><button class="mini" id="pacedismiss">OK</button></div>
+  <div class="nudge" id="nudge" role="status" hidden><span id="nudgetext"></span><button class="mini" id="snooze">Still working · +5 min</button></div>
+  <div class="nudge" id="notice" role="status" hidden><span id="noticetext"></span><button class="mini" id="noticeok">OK</button></div>
+  <div class="dictbar" id="dictbar" hidden><span id="dicttext" role="status"></span>
+    <select id="dictlang" aria-label="Dictation language" title="The language you speak"></select>
+    <button class="mini" id="dictstop" title="Stop dictating (Esc)">Stop dictating</button></div>
+  <div class="status" id="status" hidden></div>
+  <div id="parts" hidden></div>
+  <textarea id="single" rows="1" placeholder="Type your answer or a command (Enter sends, Shift+Enter makes a new line). ⌘V pastes a screenshot."></textarea>
+  <div id="attach"></div>
+  <div class="row">
+    <span id="chips"></span>
+    <button class="link" id="toggle" hidden></button>
+    <span class="spacer"></span>
+    <span class="hint" id="blankhint"></span>
+    <span class="clock" id="clock" hidden></span>
+    <button id="dictbtn" title="Speak your answer instead of typing it. It is written into the box with the cursor (Esc stops).">Dictate</button>
+    <button id="drawbtn">Draw</button>
+    <button id="cambtn" title="Photograph work done on paper with your phone">Photo</button>
+    <button id="stop" class="danger" hidden>Stop</button>
+    <button id="send" class="primary">Send</button>
+  </div>
+</div></footer>
+
+<div class="overlay" id="padwrap" hidden>
+  <div class="pad" role="dialog" aria-modal="true" aria-labelledby="padtitle">
+    <div class="padhead"><strong id="padtitle">Draw a structure</strong><span class="spacer"></span><button id="padclose">Close</button></div>
+    <div class="tools" id="elements"><span class="lbl">Element</span></div>
+    <div class="tools" id="tools"><span class="lbl">Tool</span></div>
+    <div class="hint" id="padhint"></div>
+    <svg id="padsvg" viewBox="0 0 900 520" xmlns="http://www.w3.org/2000/svg" aria-label="Drawing area"></svg>
+    <div class="padfoot">
+      <button id="padundo">Undo</button>
+      <button id="padclear">Clear</button>
+      <label class="hint" for="padion">Ion: brackets with charge</label>
+      <select id="padion">
+        <option value="">none</option><option>+</option><option>2+</option><option>3+</option>
+        <option>−</option><option>2−</option><option>3−</option>
+      </select>
+      <span class="spacer"></span>
+      <button id="padattach" class="primary">Attach to answer</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="camwrap" hidden>
+  <div class="cam" role="dialog" aria-modal="true" aria-labelledby="camtitle">
+    <div class="padhead"><strong id="camtitle">Photo from your phone</strong><span class="spacer"></span><button id="camclose">Close</button></div>
+    <div class="camgrid">
+      <div class="qr" id="camqr"></div>
+      <div>
+        <ol class="camsteps">
+          <li>Scan the code with your iPhone camera and open the link. The phone must be on the same Wi-Fi as this Mac.</li>
+          <li>Tap <b>Take photo</b> and photograph your paper.</li>
+          <li>The photo is attached to your answer here. Check it, then press <b>Send</b>.</li>
+        </ol>
+        <div class="camfor" id="camforrow"><label for="campart">Attach to</label><select id="campart"></select></div>
+        <div class="camstate" id="camstate" role="status">Waiting for your phone…</div>
+        <details class="camlink"><summary>Address instead of the code</summary><code id="camurl"></code><code id="camnamed"></code></details>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button id="askbtn" type="button" hidden>Ask about this</button>
+
+<aside id="side" hidden aria-labelledby="sidetitle">
+  <div class="sidehead">
+    <button class="link" id="sideback" hidden>← All side chats</button>
+    <strong id="sidetitle">Side chats</strong>
+    <span class="spacer"></span>
+    <button class="mini" id="sideclose">Close</button>
+  </div>
+  <div id="sidelog"></div>
+  <div class="sidefoot" id="sidefoot">
+    <div class="status" id="sidestatus" hidden></div>
+    <textarea id="sideinput" rows="1" placeholder="Your question about this passage"></textarea>
+    <div class="row">
+      <span class="hint">The main chat does not see this.</span>
+      <span class="spacer"></span>
+      <button id="sidestop" class="danger" hidden>Stop</button>
+      <button id="sidesend" class="primary">Ask</button>
+    </div>
+  </div>
+</aside>
+
+<div class="overlay" id="fcwrap" hidden>
+  <div class="fc" role="dialog" aria-modal="true" aria-labelledby="fctitle" tabindex="-1">
+    <div class="fchead"><strong id="fctitle">Flashcards</strong><span class="hint" id="fcsub"></span><span class="spacer"></span>
+      <button class="link" id="fcsetup" hidden>Change cards</button><button id="fcclose">Close</button></div>
+    <div id="fcbody"></div>
+  </div>
+</div>
+
+<div class="overlay" id="lightbox" hidden><figure><img id="lbimg" alt=""><figcaption id="lbcap"></figcaption></figure></div>
+
+<script>
+"use strict";
+const TOKEN = "__TOKEN__";
+const COURSES = __COURSES__;          // [{id, name, ready}], every course folder of the semester
+const LAST_COURSE = __LAST_COURSE__;  // the course opened last
+// The course of this page: ?c= in the address, else the one opened last, else the first set-up one.
+const COURSE = (()=>{
+  const ids=COURSES.map(c=>c.id), want=new URLSearchParams(location.search).get('c');
+  if(ids.includes(want)) return want;
+  if(ids.includes(LAST_COURSE)) return LAST_COURSE;
+  return (COURSES.find(c=>c.ready)||COURSES[0]||{}).id||'';
+})();
+const COURSE_INFO = COURSES.find(c=>c.id===COURSE)||null;
+if(COURSE_INFO) document.title=COURSE_INFO.name+' · Tutor';
+
+/*PURE-START  Functions below do not touch the page, so they can be tested on their own. */
+
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ---------- slide pictures: ![caption](slide:<PDF path in the course folder>#<page>) ----------
+const SLIDE_IMG=/!\[([^\]\n]*)\]\(slide:([^\n#]+?)#p?(\d{1,4})\)/g;
+const SLIDE_FAIL=new Map();   // picture URL -> why the server could not give it
+
+// Pictures cannot send headers: the token and the course go in the address.
+function picQuery(){ return 't='+encodeURIComponent(TOKEN)+'&c='+encodeURIComponent(COURSE); }
+function slideSrc(file,page){ return '/slide?f='+encodeURIComponent(file)+'&p='+page+'&'+picQuery(); }
+
+function slideHTML(alt,file,page){
+  const src=slideSrc(file,page), cap=alt.trim()||('Slide '+page);
+  const name=file.split('/').pop().replace(/\.pdf$/i,'');
+  const pic=SLIDE_FAIL.has(src)
+    ? '<span class="slidemiss">Picture not available: '+esc(SLIDE_FAIL.get(src))+'</span>'
+    : '<img class="slideimg" decoding="async" src="'+esc(src)+'" alt="'+esc(cap)+'">';
+  return '<span class="slide">'+pic+'<span class="slidecap"><b>'+esc(cap)+'</b> · '+esc(name)+', page '+page+'</span></span>';
+}
+
+// While a reply streams in, hide a slide line that is still being written.
+function hidePartialSlide(t){
+  const k=t.lastIndexOf('!['); if(k<0) return t;
+  const rest=t.slice(k);
+  return rest.includes('\n') || new RegExp(SLIDE_IMG.source).test(rest) ? t : t.slice(0,k);
+}
+
+// ---------- a small markdown renderer (escapes all HTML first) ----------
+function mdInline(s){
+  const codes=[], slides=[];
+  s=s.replace(/`([^`\n]+)`/g,(m,c)=>{ codes.push(c); return '\u0001'+(codes.length-1)+'\u0001'; });
+  s=s.replace(SLIDE_IMG,(m,alt,f,p)=>{ slides.push(slideHTML(alt,f.trim(),+p)); return '\u0002'+(slides.length-1)+'\u0002'; });
+  s=esc(s);
+  s=s.replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g,(m,t,u)=>
+    /^https?:\/\//i.test(u) ? '<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+t+'</a>' : t);
+  s=s.replace(/\*\*([^\n]+?)\*\*/g,'<strong>$1</strong>');
+  s=s.replace(/(^|[^*\w])\*([^*\s](?:[^*\n]*[^*\s])?)\*(?![*\w])/g,'$1<em>$2</em>');
+  s=s.replace(/(^|[^\w])_([^_\s](?:[^_\n]*[^_\s])?)_(?!\w)/g,'$1<em>$2</em>');
+  s=s.replace(/\u0002(\d+)\u0002/g,(m,i)=>slides[+i]);
+  return s.replace(/\u0001(\d+)\u0001/g,(m,i)=>'<code>'+esc(codes[+i])+'</code>');
+}
+
+const LIST_LINE=/^(\s*)([-*+]|\d+[.)])\s+(\S.*)$/;
+
+function mdList(block){
+  let html=''; const stack=[];
+  for(let k=0;k<block.length;k++){
+    const line=block[k];
+    // A fenced code block inside a list item: keep its lines as code, minus the fence's own indent.
+    if(/^\s*```/.test(line)){
+      const cut=new RegExp('^[ \\t]{0,'+line.match(/^\s*/)[0].length+'}'), buf=[]; k++;
+      while(k<block.length && !/^\s*```/.test(block[k])) buf.push(block[k++].replace(cut,''));
+      html+='<pre><code>'+esc(buf.join('\n'))+'</code></pre>'; continue;
+    }
+    const m=line.match(LIST_LINE);
+    if(!m){ if(line.trim()) html+='<br>'+mdInline(line.trim()); continue; }
+    const indent=m[1].replace(/\t/g,'    ').length, tag=/\d/.test(m[2])?'ol':'ul';
+    while(stack.length && indent<stack[stack.length-1].indent) html+='</li></'+stack.pop().tag+'>';
+    const top=stack[stack.length-1];
+    if(!top || indent>top.indent){
+      stack.push({indent,tag});
+      const start=tag==='ol'?parseInt(m[2],10):1;
+      html+=(tag==='ol'&&start>1)?'<ol start="'+start+'">':'<'+tag+'>';
+    }else{
+      html+='</li>';
+      if(top.tag!==tag){ html+='</'+top.tag+'><'+tag+'>'; top.tag=tag; }
+    }
+    html+='<li>'+mdInline(m[3]);
+  }
+  while(stack.length) html+='</li></'+stack.pop().tag+'>';
+  return html;
+}
+
+function md(src){
+  const lines=String(src).replace(/\r\n?/g,'\n').split('\n');
+  const isFence=l=>/^\s*```/.test(l), isHead=l=>/^\s{0,3}#{1,6}\s+\S/.test(l), isQuote=l=>/^\s{0,3}>/.test(l);
+  const isHr=l=>/^\s*([-*_])(\s*\1){2,}\s*$/.test(l), isList=l=>LIST_LINE.test(l);
+  const isSep=l=>l.includes('-') && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l);
+  const cells=l=>{ let t=l.trim(); if(t.startsWith('|')) t=t.slice(1); if(t.endsWith('|')) t=t.slice(0,-1); return t.split('|').map(c=>c.trim()); };
+  let out='', i=0;
+  while(i<lines.length){
+    const l=lines[i];
+    if(!l.trim()){ i++; continue; }
+    if(isFence(l)){
+      const buf=[]; i++;
+      while(i<lines.length && !isFence(lines[i])) buf.push(lines[i++]);
+      i++; out+='<pre><code>'+esc(buf.join('\n'))+'</code></pre>'; continue;
+    }
+    if(isHead(l)){
+      const m=l.match(/^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/), n=Math.min(m[1].length+1,5);
+      out+='<h'+n+'>'+mdInline(m[2])+'</h'+n+'>'; i++; continue;
+    }
+    if(isHr(l)){ out+='<hr>'; i++; continue; }
+    if(l.includes('|') && i+1<lines.length && isSep(lines[i+1])){
+      const head=cells(l), rows=[]; i+=2;
+      while(i<lines.length && lines[i].trim() && lines[i].includes('|')) rows.push(cells(lines[i++]));
+      out+='<div class="tablewrap"><table><thead><tr>'+head.map(c=>'<th>'+mdInline(c)+'</th>').join('')+'</tr></thead><tbody>'+
+        rows.map(r=>'<tr>'+head.map((_,k)=>'<td>'+mdInline(r[k]||'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+      continue;
+    }
+    if(isQuote(l)){
+      const buf=[];
+      while(i<lines.length && isQuote(lines[i])) buf.push(lines[i++].replace(/^\s{0,3}>\s?/,''));
+      out+='<blockquote>'+md(buf.join('\n'))+'</blockquote>'; continue;
+    }
+    if(isList(l)){
+      const buf=[];
+      while(i<lines.length){
+        const c=lines[i];
+        if(/^\s+```/.test(c)){   // an indented code fence: take everything up to its closing fence, blank lines too
+          buf.push(lines[i++]);
+          while(i<lines.length && !isFence(lines[i])) buf.push(lines[i++]);
+          if(i<lines.length) buf.push(lines[i++]);
+        }
+        else if(isList(c) || /^\s{2,}\S/.test(c)){ buf.push(c); i++; }
+        else if(!c.trim()){
+          let j=i+1; while(j<lines.length && !lines[j].trim()) j++;
+          if(j<lines.length && (isList(lines[j]) || /^\s{2,}\S/.test(lines[j]))) i=j; else break;
+        }else break;
+      }
+      out+=mdList(buf); continue;
+    }
+    const buf=[lines[i++].trim()];
+    while(i<lines.length && lines[i].trim() && !isFence(lines[i]) && !isHead(lines[i]) && !isHr(lines[i]) && !isList(lines[i]) && !isQuote(lines[i]))
+      buf.push(lines[i++].trim());
+    out+='<p>'+buf.map(mdInline).join('<br>')+'</p>';
+  }
+  return out;
+}
+
+// Sub-questions of the tutor's message: list lines that start with a label such as (a), (b2), (1a), (4).
+function detectParts(text){
+  const parts=[]; let fence=false;
+  for(const line of String(text).split('\n')){
+    if(/^\s*```/.test(line)){ fence=!fence; continue; }
+    if(fence) continue;
+    const m=line.match(/^\s*(?:[-*+]|\d+[.)])\s+(?:\*\*)?\((\d{0,2}[a-z]\d{0,2}|\d{1,2}|[ivx]{1,4})\)(?:\*\*)?[:.]?(?:\s+(.*))?$/);
+    if(m) parts.push({label:m[1], q:(m[2]||'').trim()});
+  }
+  return parts;
+}
+
+// ---------- session progress: the tutor ends each message with <!--progress {...}--> ----------
+const PROGRESS_MARK=/<!--progress\s*(\{[^\n]*?\})\s*-->/g;
+const PROG_STEPS={   // [step, label, share of the whole session in %]
+  session:[['precheck','Pre-check',10],['teach','Teach',50],['exercises','Exercises',20],['exit','Exit check',15],['close','Close',5]],
+  checkpoint:[['review','Review round',45],['quiz','Quiz',50],['close','Close',5]],
+  mock:[['exam','Exam',55],['grading','Grading',15],['repair','Repair round',25],['close','Close',5]],
+};
+const PART_WORD={teach:'chunk',precheck:'question',exit:'question',quiz:'question',exam:'question',
+  exercises:'item',review:'batch',repair:'objective'};
+
+// Remove the markers. While streaming, also hide a marker that is still being written.
+function stripProgress(t,streaming){
+  t=String(t).replace(PROGRESS_MARK,'');
+  if(streaming){
+    const k=t.lastIndexOf('<');
+    if(k>=0 && !t.slice(k).includes('\n') && '<!--progress'.startsWith(t.slice(k,k+12))) t=t.slice(0,k);
+  }
+  return t;
+}
+
+function parseProgress(t){
+  const found=[...String(t).matchAll(PROGRESS_MARK)];
+  if(!found.length) return null;
+  try{ const p=JSON.parse(found[found.length-1][1]); return p&&typeof p==='object'&&p.step?p:null; }
+  catch(e){ return null; }
+}
+
+// What the bar shows for a marker, or null if the marker names no known step.
+function progressInfo(p){
+  if(!p) return null;
+  const session=String(p.session||''), title=String(p.title||''), step=String(p.step);
+  const kind=/^C\d/i.test(session)?'checkpoint':(/mock/i.test(title)||['exam','grading','repair'].includes(step))?'mock':'session';
+  const steps=PROG_STEPS[kind], done=step==='done', idx=done?steps.length:steps.findIndex(s=>s[0]===step);
+  if(idx<0) return null;
+  const part=parseInt(p.part,10), of=parseInt(p.parts,10), counted=!done && part>0 && of>0;
+  const frac=counted?clamp((part-1)/of,0,1):0;
+  const segs=steps.map(([key,label,w],i)=>({key,label,w,fill:i<idx?1:i===idx?frac:0,current:i===idx}));
+  const pct=done?100:Math.round(segs.reduce((s,x)=>s+x.w*x.fill,0));
+  let where=done?'Session done':steps[idx][1];
+  if(counted) where+=' · '+PART_WORD[step]+' '+Math.min(part,of)+' of '+of;
+  const name=kind==='session'?'Session '+session+(title?' · '+title:''):(title||'Session '+session);
+  const label=kind==='session'?'Session '+session:kind==='checkpoint'?'Checkpoint '+session.slice(1):'Mock exam';
+  const short=label+' · '+(done?'done':steps[idx][1]+(counted?' '+Math.min(part,of)+'/'+of:''));
+  return {name,short,where,pct,segs,kind,session,label,paused:!!p.paused};
+}
+
+// ---------- focus timer: a clock per question and the time spent on the session ----------
+// budget: minutes for a question when the tutor gives none. An alert at the budget, a macOS alert at twice
+// the budget after `idle` minutes without typing, or after `away` minutes off the page, repeated every
+// `repeat` minutes up to `repeats` times. plan: minutes of a session (CLAUDE.md says 60 to 90).
+const FOCUS={budget:10,snooze:5,idle:2,away:5,repeat:5,repeats:6,plan:75,long:90,longEvery:30};
+const MIN=60000;
+
+// Milliseconds of a gap that count as session time; the same rule as gap_credit() in server.py.
+function gapCredit(ms){ return ms<=0?0:ms<=30*MIN?ms:ms<=120*MIN?30*MIN:0; }
+
+// Whole minutes spent on the session at time now, from the server's count up to its last message.
+function paceMinutes(p,now){
+  if(!p||typeof p.seconds!=='number') return null;
+  const last=Date.parse(p.last||'');
+  return Math.floor((p.seconds*1000+(p.open&&!isNaN(last)?gapCredit(now-last):0))/MIN);
+}
+
+// The minutes the tutor gave the question in its marker. 0: the message asks nothing, so no clock.
+function budgetOf(p){
+  if(!p||p.step==='done'||p.paused) return 0;
+  const e=Number(p.expect);
+  return p.expect===undefined||!isFinite(e)?FOCUS.budget:Math.max(0,Math.min(90,Math.round(e)));
+}
+
+function fmtMinutes(m){ return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':''); }
+function fmtClock(ms){ const s=Math.max(0,Math.floor(ms/1000)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+
+// ---------- drawing pad: model, picture and description ----------
+const PAD_W=900, PAD_H=520, BOND_LEN=66, INK='#16181d', BLUE='#1f5fbf';
+const BOND_SYM={1:'–',2:'=',3:'≡'}, BOND_NAME={1:'single',2:'double',3:'triple'};
+const r1=v=>Math.round(v*10)/10;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+function newPad(){ return {atoms:[],bonds:[],strokes:[],arrows:[],ion:'',next:1}; }
+function padEmpty(p){ return !p.atoms.length && !p.strokes.length && !p.arrows.length; }
+function atomMap(p){ const m=new Map(); for(const a of p.atoms) m.set(a.id,a); return m; }
+function labelR(el){ return 12+Math.max(0,el.length-1)*5.5; }
+function chargeText(q){ if(!q) return ''; const n=Math.abs(q); return (n>1?n:'')+(q>0?'+':'−'); }
+function segDist(px,py,x1,y1,x2,y2){
+  const dx=x2-x1, dy=y2-y1, L=dx*dx+dy*dy;
+  const t=L?clamp(((px-x1)*dx+(py-y1)*dy)/L,0,1):0;
+  return Math.hypot(px-(x1+t*dx),py-(y1+t*dy));
+}
+function hitAtom(p,x,y){
+  let best=null, bd=1e9;
+  for(const a of p.atoms){ const d=Math.hypot(a.x-x,a.y-y); if(d<=labelR(a.el)+9 && d<bd){ best=a; bd=d; } }
+  return best;
+}
+function hitBond(p,x,y){
+  const M=atomMap(p);
+  for(const b of p.bonds){ const A=M.get(b.a), B=M.get(b.b); if(A&&B&&segDist(x,y,A.x,A.y,B.x,B.y)<9) return b; }
+  return null;
+}
+function hitArrow(p,x,y){ return p.arrows.find(w=>segDist(x,y,w.x1,w.y1,w.x2,w.y2)<9)||null; }
+function hitStroke(p,x,y){
+  return p.strokes.find(s=>s.pts.some((q,i)=>i>0 && segDist(x,y,s.pts[i-1][0],s.pts[i-1][1],q[0],q[1])<8))||null;
+}
+
+// Directions (radians) of an atom's electron groups: lone pairs first, then single electrons.
+// The groups are spread evenly over the space the bonds leave free.
+function dotAngles(p,a){
+  const n=Math.min(8,(a.lp||0)+(a.ue||0)); if(!n) return [];
+  const M=atomMap(p), TAU=2*Math.PI, bonds=[];
+  for(const b of p.bonds){
+    const o=b.a===a.id?M.get(b.b):b.b===a.id?M.get(b.a):null;
+    if(o) bonds.push(((Math.atan2(o.y-a.y,o.x-a.x)%TAU)+TAU)%TAU);
+  }
+  const out=[];
+  if(!bonds.length){ for(let k=0;k<n;k++) out.push(-Math.PI/2+k*TAU/n); return out; }
+  bonds.sort((x,y)=>x-y);
+  const gaps=bonds.map((s,i)=>({start:s,size:(i+1<bonds.length?bonds[i+1]:bonds[0]+TAU)-s,count:0}));
+  for(let k=0;k<n;k++){
+    let g=gaps[0];
+    for(const h of gaps) if(h.size/(h.count+1)>g.size/(g.count+1)+1e-9) g=h;
+    g.count++;
+  }
+  for(const g of gaps) for(let k=1;k<=g.count;k++) out.push(g.start+g.size*k/(g.count+1));
+  return out;
+}
+
+function labelSpans(el){
+  if(!/\d/.test(el) || /^\d+$/.test(el)) return esc(el);
+  let out='', sub=false;
+  for(const run of el.match(/\d+|\D+/g)){
+    const digits=/^\d/.test(run);
+    if(digits && !sub){ out+='<tspan dy="5" font-size="15">'+run+'</tspan>'; sub=true; }
+    else if(!digits && sub){ out+='<tspan dy="-5">'+esc(run)+'</tspan>'; sub=false; }
+    else out+=esc(run);
+  }
+  return out;
+}
+
+function contentBox(p){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  const add=(x,y,r)=>{ x0=Math.min(x0,x-r); y0=Math.min(y0,y-r); x1=Math.max(x1,x+r); y1=Math.max(y1,y+r); };
+  for(const a of p.atoms) add(a.x,a.y,labelR(a.el)+15);
+  for(const s of p.strokes) for(const q of s.pts) add(q[0],q[1],3);
+  for(const w of p.arrows){ add(w.x1,w.y1,8); add(w.x2,w.y2,8); }
+  if(x0>x1) return {x0:0,y0:0,x1:PAD_W,y1:PAD_H};
+  return {x0,y0,x1,y1};
+}
+
+function ionBox(p){
+  const M=p.atoms.length?{atoms:p.atoms,strokes:p.strokes,arrows:[]}:null;
+  if(!M) return null;
+  const b=contentBox(M);
+  return {x0:b.x0-8,y0:b.y0-6,x1:b.x1+8,y1:b.y1+6};
+}
+
+// The SVG markup of the drawing. opt.rubber is a helper line shown while dragging.
+function padMarkup(p,opt){
+  const M=atomMap(p), F='font-family="Helvetica, Arial, sans-serif"'; let s='';
+  for(const st of p.strokes)
+    s+='<polyline points="'+st.pts.map(q=>q[0]+','+q[1]).join(' ')+'" fill="none" stroke="'+INK+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
+  for(const b of p.bonds){
+    const A=M.get(b.a), B=M.get(b.b); if(!A||!B) continue;
+    const dx=B.x-A.x, dy=B.y-A.y, len=Math.hypot(dx,dy)||1, ux=dx/len, uy=dy/len, nx=-uy, ny=ux;
+    const ra=Math.min(labelR(A.el)+1,len/2-1), rb=Math.min(labelR(B.el)+1,len/2-1);
+    const xa=A.x+ux*ra, ya=A.y+uy*ra, xb=B.x-ux*rb, yb=B.y-uy*rb;
+    for(const f of (b.order===1?[0]:b.order===2?[-3.6,3.6]:[-6,0,6]))
+      s+='<line x1="'+r1(xa+nx*f)+'" y1="'+r1(ya+ny*f)+'" x2="'+r1(xb+nx*f)+'" y2="'+r1(yb+ny*f)+'" stroke="'+INK+'" stroke-width="2.4" stroke-linecap="round"/>';
+  }
+  for(const w of p.arrows){
+    const dx=w.x2-w.x1, dy=w.y2-w.y1, len=Math.hypot(dx,dy)||1, ux=dx/len, uy=dy/len, nx=-uy, ny=ux;
+    s+='<line x1="'+w.x1+'" y1="'+w.y1+'" x2="'+r1(w.x2-ux*8)+'" y2="'+r1(w.y2-uy*8)+'" stroke="'+BLUE+'" stroke-width="2.4" stroke-linecap="round"/>';
+    s+='<polygon points="'+r1(w.x2)+','+r1(w.y2)+' '+r1(w.x2-ux*13+nx*6)+','+r1(w.y2-uy*13+ny*6)+' '+r1(w.x2-ux*13-nx*6)+','+r1(w.y2-uy*13-ny*6)+'" fill="'+BLUE+'"/>';
+    s+='<line x1="'+r1(w.x1+ux*9+nx*7)+'" y1="'+r1(w.y1+uy*9+ny*7)+'" x2="'+r1(w.x1+ux*9-nx*7)+'" y2="'+r1(w.y1+uy*9-ny*7)+'" stroke="'+BLUE+'" stroke-width="2.4" stroke-linecap="round"/>';
+  }
+  for(const a of p.atoms){
+    s+='<text x="'+a.x+'" y="'+a.y+'" dy="0.35em" text-anchor="middle" '+F+' font-size="22" font-weight="600" fill="'+INK+'">'+labelSpans(a.el)+'</text>';
+    const R=labelR(a.el)+7;
+    dotAngles(p,a).forEach((ang,k)=>{
+      const cx=a.x+Math.cos(ang)*R, cy=a.y+Math.sin(ang)*R, tx=-Math.sin(ang), ty=Math.cos(ang);
+      for(const f of (k<(a.lp||0)?[-4,4]:[0]))
+        s+='<circle cx="'+r1(cx+tx*f)+'" cy="'+r1(cy+ty*f)+'" r="2.4" fill="'+INK+'"/>';
+    });
+    let tx=a.x+labelR(a.el)+2;
+    if(a.charge){ const t=chargeText(a.charge); s+='<text x="'+r1(tx)+'" y="'+r1(a.y-11)+'" '+F+' font-size="15" font-weight="700" fill="'+INK+'">'+t+'</text>'; tx+=9*t.length+3; }
+    if(a.partial) s+='<text x="'+r1(tx)+'" y="'+r1(a.y-11)+'" '+F+' font-size="15" font-weight="700" fill="'+BLUE+'">δ'+(a.partial==='+'?'+':'−')+'</text>';
+  }
+  const ib=p.ion?ionBox(p):null;
+  if(ib){
+    const t=10;
+    s+='<path d="M'+r1(ib.x0+t)+' '+r1(ib.y0)+'H'+r1(ib.x0)+'V'+r1(ib.y1)+'H'+r1(ib.x0+t)+'M'+r1(ib.x1-t)+' '+r1(ib.y0)+'H'+r1(ib.x1)+'V'+r1(ib.y1)+'H'+r1(ib.x1-t)+'" fill="none" stroke="'+INK+'" stroke-width="2.2"/>';
+    s+='<text x="'+r1(ib.x1+6)+'" y="'+r1(ib.y0+8)+'" '+F+' font-size="18" font-weight="700" fill="'+INK+'">'+esc(p.ion)+'</text>';
+  }
+  const rb=opt&&opt.rubber;
+  if(rb) s+='<line x1="'+r1(rb.x1)+'" y1="'+r1(rb.y1)+'" x2="'+r1(rb.x2)+'" y2="'+r1(rb.y2)+'" stroke="'+BLUE+'" stroke-width="2" stroke-dasharray="5 5"/>';
+  return s;
+}
+
+// A standalone SVG of the drawing, cropped to its content, on white.
+function padExport(p){
+  let b=contentBox(p);
+  if(p.ion && p.atoms.length){ const ib=ionBox(p); b={x0:Math.min(b.x0,ib.x0),y0:Math.min(b.y0,ib.y0-10),x1:Math.max(b.x1,ib.x1+40),y1:Math.max(b.y1,ib.y1)}; }
+  const m=22, w=Math.max(220,Math.ceil(b.x1-b.x0+2*m)), h=Math.max(150,Math.ceil(b.y1-b.y0+2*m));
+  const vx=r1((b.x0+b.x1)/2-w/2), vy=r1((b.y0+b.y1)/2-h/2);
+  return {w,h,svg:'<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="'+vx+' '+vy+' '+w+' '+h+'">'+
+    '<rect x="'+vx+'" y="'+vy+'" width="'+w+'" height="'+h+'" fill="#ffffff"/>'+padMarkup(p,null)+'</svg>'};
+}
+
+// What the tutor receives next to the picture: only what was drawn, no checks or totals.
+function padDescribe(p){
+  if(padEmpty(p)) return '';
+  const A=p.atoms, name=new Map(), L=[];
+  A.forEach((a,i)=>name.set(a.id,a.el+(i+1)));
+  let cx=0, cy=0; for(const a of A){ cx+=a.x; cy+=a.y; } cx/=A.length||1; cy/=A.length||1;
+  const where=a=>{
+    const dx=a.x-cx, dy=a.y-cy; if(Math.hypot(dx,dy)<22) return 'centre';
+    const h=dx>18?'right':dx<-18?'left':'', v=dy>18?'bottom':dy<-18?'top':'';
+    return v&&h?v+'-'+h:(v||h||'centre');
+  };
+  const list=(items)=>items.length?items.join(', '):'none';
+  if(A.length){
+    L.push('Atoms (numbered in the order drawn; position in the drawing): '+A.map(a=>name.get(a.id)+' ('+where(a)+')').join(', '));
+    L.push('Bonds: '+list(p.bonds.filter(b=>name.has(b.a)&&name.has(b.b)).map(b=>name.get(b.a)+BOND_SYM[b.order]+name.get(b.b)+' ('+BOND_NAME[b.order]+')')));
+    L.push('Lone pairs: '+list(A.filter(a=>a.lp).map(a=>name.get(a.id)+': '+a.lp))+(A.some(a=>a.lp)&&A.some(a=>!a.lp)?' (0 on every other atom)':''));
+    L.push('Unpaired single electrons: '+list(A.filter(a=>a.ue).map(a=>name.get(a.id)+': '+a.ue)));
+    L.push('Charges written on atoms: '+list(A.filter(a=>a.charge).map(a=>name.get(a.id)+' '+chargeText(a.charge))));
+    L.push('Partial charges: '+list(A.filter(a=>a.partial).map(a=>name.get(a.id)+' δ'+(a.partial==='+'?'+':'−'))));
+    L.push('Square brackets with overall charge: '+(p.ion||'none'));
+    const M=atomMap(p), angles=[];
+    for(const a of A){
+      const nb=[]; for(const b of p.bonds){ const o=b.a===a.id?M.get(b.b):b.b===a.id?M.get(b.a):null; if(o) nb.push(o); }
+      if(nb.length===2){
+        let d=Math.abs(Math.atan2(nb[0].y-a.y,nb[0].x-a.x)-Math.atan2(nb[1].y-a.y,nb[1].x-a.x))*180/Math.PI;
+        if(d>180) d=360-d;
+        angles.push(name.get(nb[0].id)+'–'+name.get(a.id)+'–'+name.get(nb[1].id)+' about '+Math.round(d/5)*5+'°');
+      }
+    }
+    if(angles.length) L.push('Angles as drawn on the flat page: '+angles.join(', '));
+  }
+  if(p.arrows.length){
+    const near=(x,y)=>{ let best=null, bd=90; for(const a of A){ const d=Math.hypot(a.x-x,a.y-y); if(d<bd){ best=a; bd=d; } } return best?name.get(best.id):'empty space'; };
+    L.push('Dipole arrows (crossed tail = positive end, head = negative end): '+p.arrows.map(w=>'from near '+near(w.x1,w.y1)+' to near '+near(w.x2,w.y2)).join('; '));
+  }
+  if(p.strokes.length) L.push('Freehand strokes: '+p.strokes.length+' (see the image)');
+  return L.join('\n');
+}
+/*PURE-END*/
+
+// ================================ chat ================================
+const $=s=>document.querySelector(s);
+const logEl=$('#log'), logCol=$('#logcol');
+let messages=[], busy=false, parts=[], partMode=true, attachments=[], progNow=null;
+let courseReady=!!(COURSE_INFO&&COURSE_INFO.ready);   // the course has a study plan; updated by loadState
+
+async function api(path,body){
+  const o={headers:{'X-Tutor-Token':TOKEN,'X-Tutor-Course':COURSE}};
+  if(body!==undefined){ o.method='POST'; o.headers['Content-Type']='application/json'; o.body=JSON.stringify(body); }
+  return fetch(path,o);
+}
+const nearBottom=()=>logEl.scrollHeight-logEl.scrollTop-logEl.clientHeight<140;
+const toBottom=()=>{ logEl.scrollTop=logEl.scrollHeight; };
+
+function el(tag,cls,text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e; }
+
+// Re-rendering a message rebuilds its HTML; move slide pictures already loading or loaded into the new HTML.
+function reuseSlides(target,olds){
+  const keep=new Map();
+  for(const im of olds) if(!keep.has(im.getAttribute('src'))) keep.set(im.getAttribute('src'),im);
+  for(const im of target.querySelectorAll('img.slideimg')){
+    const old=keep.get(im.getAttribute('src'));
+    if(old){ im.replaceWith(old); keep.delete(im.getAttribute('src')); }
+  }
+}
+
+// i is the message's place in `messages`; a side chat names the message its passage came from by it.
+function msgEl(m,i){
+  const d=el('div','msg '+m.role);
+  if(i!==undefined) d.dataset.i=i;
+  if(m.role==='user'){
+    const b=el('div','bubble');
+    if(m.text) b.appendChild(el('div','',m.text));
+    for(const dr of (m.drawings||[])){
+      const f=el('figure','drawing'), img=el('img');
+      const what=pictureKind(dr);
+      img.src=dr.png||('/drawings/'+encodeURIComponent(dr.file)+'?'+picQuery()); img.alt=dr.part?what+' for part ('+dr.part+')':what;
+      f.append(img,el('figcaption','',dr.part?what+' for ('+dr.part+')':what));
+      if(dr.description){ const det=el('details'); det.append(el('summary','','What the tutor receives with it'),el('pre','',dr.description)); f.appendChild(det); }
+      b.appendChild(f);
+    }
+    d.appendChild(b);
+  }else{
+    const body=el('div','md'); body.innerHTML=md(stripProgress(m.text||''));
+    d.append(el('div','who','Tutor'),body);
+    if(m.error) d.appendChild(el('div','error',m.error));
+  }
+  return d;
+}
+
+function welcomeText(){
+  if(!COURSE_INFO) return '**No course folders found.** Make one folder per course in the semester folder, put its files in it, then reload this page.';
+  const tips='- When a question has parts, you get one answer box per part.\n'+
+    '- Slides and pages the tutor teaches from are shown in the chat. Click one to see it larger.\n'+
+    '- Use **Draw** for structures, diagrams and other drawings. The tutor receives the picture.\n'+
+    '- Drew it on paper? Click **Photo**, scan the code with your iPhone, and take the picture. It is attached to your answer.\n'+
+    '- Paste a screenshot or a copied picture into an answer box with **⌘V**, or drop an image file on the answer area. It is attached to that answer.\n'+
+    '- Click **Dictate** and speak instead of typing. The text goes into the box with the cursor, and the dictation moves with the cursor from box to box.\n'+
+    '- Highlight any text in the chat and click **Ask about this** to ask about it in a side chat. The main chat does not see it.\n'+
+    '- A clock next to **Send** times each question against the tutor\'s estimate. It alerts you when time runs out and when you leave the page.\n'+
+    '- With the iPhone shortcut set up, opening a distracting app on your phone during a session rings the Mac.\n'+
+    '- Switch courses with the menu at the top. Each course keeps its own chat, and its progress stays in its own folder.';
+  if(!courseReady) return '**'+COURSE_INFO.name+' has no study plan yet.** Type `setup` and the tutor builds one from the files in the course folder '+
+    '(it asks you a few questions about the exam first). `status` and `help` work already.\n\n'+tips;
+  return '**'+COURSE_INFO.name+'.** This is the same tutor as in VS Code. It reads the course material and `study/PROGRESS.md`.\n\n'+
+    '- Type `continue` to pick up the session in progress, or `next` to start the next one.\n'+tips;
+}
+
+function renderAll(){
+  logCol.innerHTML='';
+  if(!messages.length){
+    const w=el('div','welcome md');
+    w.innerHTML=md(welcomeText());
+    logCol.appendChild(w);
+  }
+  messages.forEach((m,i)=>logCol.appendChild(msgEl(m,i)));
+  toBottom();
+}
+
+// The bar keeps the last marker it understood; a message without one leaves it as it is.
+function showProgress(p){
+  const info=progressInfo(p); if(!info) return;
+  progNow=info;
+  $('#progsum').textContent=info.short; $('#progpct').textContent=info.pct+' %';
+  $('#progname').textContent=info.name; $('#progwhere').textContent=info.where;
+  const track=$('#progtrack'); track.innerHTML='';
+  track.setAttribute('aria-valuenow',info.pct); track.setAttribute('aria-valuetext',info.where+', '+info.pct+' %');
+  for(const s of info.segs){
+    const seg=el('div','seg'+(s.current?' cur':'')), bar=el('div','bar'), fill=el('i');
+    seg.style.flexGrow=s.w; seg.title=s.label; fill.style.width=Math.round(s.fill*100)+'%';
+    bar.appendChild(fill); seg.append(bar,el('div','seglbl',s.label)); track.appendChild(seg);
+  }
+  $('#prog').hidden=false; $('#progbtn').hidden=false;
+  renderPace();
+}
+
+// Collapsed: a thin line under the header. Open: step names and the full title. The choice is remembered.
+function setProgOpen(open){
+  const stick=nearBottom();
+  $('#prog').classList.toggle('open',open); $('#progbtn').setAttribute('aria-expanded',String(open));
+  $('#progcaret').textContent=open?'▴':'▾';
+  try{ localStorage.setItem('tutorProgressOpen',open?'1':'0'); }catch(e){}
+  if(stick) requestAnimationFrame(toBottom);
+}
+$('#progbtn').onclick=()=>setProgOpen(!$('#prog').classList.contains('open'));
+try{ setProgOpen(localStorage.getItem('tutorProgressOpen')==='1'); }catch(e){ setProgOpen(false); }
+
+function setStatus(t){ const s=$('#status'); s.hidden=!t; s.textContent=t||''; }
+function setBusy(b){
+  busy=b; $('#dot').classList.toggle('busy',b); $('#send').disabled=b; $('#stop').hidden=!b;
+  $('#newchat').disabled=b; $('#course').disabled=b||!COURSES.length;
+  for(const c of document.querySelectorAll('#chips .chip')) c.disabled=b;
+}
+
+// Read the server's stream of JSON lines and hand each event to on().
+async function readEvents(res,on){
+  if(!res.ok){ let msg='The request failed ('+res.status+').'; try{ msg=(await res.json()).error||msg; }catch(e){} throw new Error(msg); }
+  const reader=res.body.getReader(), dec=new TextDecoder(); let buf='';
+  for(;;){
+    const {done,value}=await reader.read(); if(done) break;
+    buf+=dec.decode(value,{stream:true});
+    let k;
+    while((k=buf.indexOf('\n'))>=0){
+      const line=buf.slice(0,k).trim(); buf=buf.slice(k+1); if(!line) continue;
+      let ev; try{ ev=JSON.parse(line); }catch(e){ continue; }
+      on(ev);
+    }
+  }
+}
+
+// dictated: the boxes the student dictated into (point 2 of TUTOR_NOTE in server.py)
+async function sendMessage(text,drawings,dictated){
+  if(busy || (!text && !drawings.length)) return;
+  const timing=clockReport(); clock=null;
+  setBusy(true); renderClock();
+  if(!messages.length) logCol.innerHTML='';
+  const um={role:'user',text,drawings}; messages.push(um); logCol.appendChild(msgEl(um,messages.length-1));
+  const tm={role:'tutor',text:''}, node=msgEl(tm,messages.length), body=node.querySelector('.md');
+  logCol.appendChild(node); toBottom(); setStatus('Sending…');
+  let raf=0;
+  const paint=()=>{
+    raf=0; const stick=nearBottom(), olds=[...body.querySelectorAll('img.slideimg')];
+    body.innerHTML=md(hidePartialSlide(stripProgress(tm.text,true))); reuseSlides(body,olds);
+    if(stick) toBottom();
+  };
+  try{
+    const res=await api('/api/chat',{text,drawings:drawings.map(d=>({png:d.png,description:d.description,part:d.part,photo:!!d.photo,pasted:!!d.pasted})),
+      timing,dictated:dictated||[]});
+    await readEvents(res,ev=>{
+      if(ev.type==='text'){ tm.text+=ev.delta; setStatus(''); if(!raf) raf=requestAnimationFrame(paint); }
+      else if(ev.type==='status') setStatus(ev.text);
+      else if(ev.type==='error') tm.error=ev.message;
+      else if(ev.type==='done'){ if(ev.time) tm.time=ev.time; if('pace' in ev) pace=ev.pace; }
+    });
+  }catch(e){ tm.error=tm.error||('Connection problem: '+(e.message||e)+' Is the server window still open?'); }
+  if(raf) cancelAnimationFrame(raf);
+  tm.text=tm.text.trim();
+  if(!tm.text && !tm.error) tm.error='The tutor sent no reply.';
+  const stick=nearBottom(), fresh=msgEl(tm,tm.text?messages.length:undefined);
+  reuseSlides(fresh,[...node.querySelectorAll('img.slideimg')]);
+  node.replaceWith(fresh); if(stick) toBottom();
+  if(tm.text){ messages.push(tm); showProgress(parseProgress(tm.text)); }
+  setStatus(''); setBusy(false); buildComposer(); startClock(); renderPace();
+  if(!tm.text){            // nothing came back: give the student their answer back
+    partMode=false; attachments=drawings; renderComposer(); renderAttachments();
+    $('#single').value=text; grow($('#single'));
+    if(dictated && dictated.length) dictUsed.add('single');
+  }
+}
+
+// ---------- composer: one box, or one box per sub-question ----------
+function grow(t){ t.style.height='auto'; t.style.height=Math.min(t.scrollHeight+2,200)+'px'; }
+function lastTutorText(){ const m=messages[messages.length-1]; return m&&m.role==='tutor'?m.text:''; }
+
+function buildComposer(){
+  parts=detectParts(lastTutorText()); partMode=true;
+  $('#single').value=''; grow($('#single')); dictUsed.clear();
+  renderComposer(); renderAttachments();
+}
+
+function renderComposer(){
+  const box=$('#parts'), byPart=parts.length>0&&partMode, stick=nearBottom();
+  const focusFree=!busy && !sideEl.contains(document.activeElement);   // never pull the student out of a side chat
+  box.hidden=!byPart; $('#single').hidden=byPart; $('#chips').hidden=messages.length>0;
+  const tg=$('#toggle'); tg.hidden=!parts.length; tg.textContent=byPart?'Use one box instead':'Answer part by part';
+  box.innerHTML='';
+  if(byPart){
+    parts.forEach((p,i)=>{
+      const row=el('div','part'), bodyEl=el('div'), q=el('div','pq'), pin=el('div','pin'), ta=el('textarea');
+      q.innerHTML=mdInline(p.q);
+      ta.rows=1; ta.dataset.i=i; ta.placeholder='Your answer to ('+p.label+')'; ta.setAttribute('aria-label','Answer to part '+p.label);
+      const idk=el('button','mini',"I don't know"); idk.type='button';
+      idk.onclick=()=>{ ta.value="I don't know"; updateHint(); focusNext(i); };
+      const dr=el('button','mini','Draw'); dr.type='button'; dr.onclick=()=>openPad(p.label);
+      const ph=el('button','mini','Photo'); ph.type='button'; ph.onclick=()=>openCam(p.label); ph.title='Photograph your paper with your phone';
+      pin.append(ta,idk,dr,ph); bodyEl.append(q,pin); row.append(el('div','plabel','('+p.label+')'),bodyEl); box.appendChild(row);
+    });
+    const row=el('div','part'), note=el('textarea'); note.id='note'; note.rows=1;
+    note.placeholder='Optional: a question or comment for the tutor';
+    row.append(el('div','plabel','Note'),note); box.appendChild(row);
+    const first=box.querySelector('textarea'); if(first && focusFree) first.focus();
+  }else if(focusFree) $('#single').focus();
+  updateHint();
+  if(stick) requestAnimationFrame(toBottom);   // the composer changed height: keep the last message in view
+}
+
+function partValues(){ return [...document.querySelectorAll('#parts textarea[data-i]')].map(t=>t.value.trim()); }
+function focusNext(i){ const all=[...document.querySelectorAll('#parts textarea')]; (all[i+1]||$('#send')).focus(); }
+
+function collect(){
+  if(!(parts.length&&partMode)) return $('#single').value.trim();
+  const vals=partValues(), note=$('#note').value.trim();
+  if(!vals.some(v=>v) && !attachments.length) return note;
+  const seen=l=>{ const a=attachments.find(a=>a.part===l); return a?'[see '+pictureKind(a).toLowerCase()+']':'[left blank]'; };
+  const lines=parts.map((p,i)=>'('+p.label+') '+(vals[i]||seen(p.label)));
+  return lines.join('\n')+(note?'\n\nNote: '+note:'');
+}
+
+function updateHint(){
+  const h=$('#blankhint'); h.textContent=''; h.className='hint';
+  if(!(parts.length&&partMode)) return;
+  const vals=partValues(); if(!vals.some(v=>v) && !attachments.length) return;
+  const blank=parts.filter((p,i)=>!vals[i] && !attachments.some(a=>a.part===p.label)).map(p=>'('+p.label+')');
+  if(blank.length){ h.textContent=blank.join(' ')+(blank.length>1?' are':' is')+' still empty'; h.className='hint warn'; }
+}
+
+// A picture attached to an answer: from the drawing pad, the phone camera page, or pasted/dropped.
+function pictureKind(a){ return a.photo?'Photo':a.pasted?'Screenshot':'Drawing'; }
+
+function renderAttachments(){
+  const box=$('#attach'); box.innerHTML='';
+  attachments.forEach((a,i)=>{
+    const what=pictureKind(a), c=el('div','att'), img=el('img'); img.src=a.png; img.alt='Attached '+what.toLowerCase();
+    img.onclick=()=>showLightbox(a.png,img.alt,img.alt);
+    const rm=el('button','mini','Remove'); rm.type='button'; rm.onclick=()=>{ attachments.splice(i,1); renderAttachments(); updateHint(); };
+    if(a.photo||a.pasted){
+      c.append(img);
+      if(parts.length && partMode){   // which part the picture answers; the student can change it here
+        const sel=partSelect(a.part); sel.setAttribute('aria-label','Part this '+what.toLowerCase()+' answers');
+        sel.onchange=()=>{ a.part=sel.value; updateHint(); };
+        c.append(el('span','',what+' for'),sel);
+      }else c.append(el('span','',what));
+      c.append(rm);
+    }else{
+      const ed=el('button','mini','Edit'); ed.type='button'; ed.onclick=()=>openPad(a.part,i);
+      c.append(img,el('span','',a.part?'Drawing for ('+a.part+')':'Drawing'),ed,rm);
+    }
+    box.appendChild(c);
+  });
+}
+
+function doSend(){
+  if(busy) return;
+  dictStop(true);   // what the dictation has written so far is in the box
+  const text=collect(), drawings=attachments.slice(), dictated=dictatedBoxes();
+  if(!text && !drawings.length){ ($('#parts').hidden?$('#single'):$('#parts textarea')).focus(); return; }
+  attachments=[]; renderAttachments(); $('#single').value=''; grow($('#single'));
+  parts=[]; renderComposer(); dictUsed.clear(); $('#notice').hidden=true;
+  sendMessage(text,drawings,dictated);
+}
+
+$('#send').onclick=doSend;
+$('#drawbtn').onclick=()=>openPad('');
+$('#cambtn').onclick=()=>openCam('');
+$('#stop').onclick=()=>api('/api/stop',{});
+$('#toggle').onclick=()=>{
+  const spoken=dictUsed.size>0; dictStop(true); dictUsed.clear();
+  if(partMode){ const v=partValues(), n=$('#note').value.trim(); const t=parts.map((p,i)=>v[i]?'('+p.label+') '+v[i]:'').filter(Boolean).concat(n?[n]:[]).join('\n'); partMode=false; renderComposer(); $('#single').value=t; grow($('#single')); }
+  else{ const t=$('#single').value.trim(); partMode=true; renderComposer(); if(t){ $('#note').value=t; grow($('#note')); } }
+  if(spoken) dictUsed.add(partMode?'note':'single');   // the dictated text moved into this box
+  renderAttachments(); updateHint();
+};
+$('#newchat').onclick=async()=>{
+  if(busy) return;
+  if(messages.length && !confirm('Start a new chat? Your progress is kept in PROGRESS.md; the tutor picks up from there when you type "continue". Side chats are archived with this chat.')) return;
+  dictStop(true);
+  const res=await api('/api/new',{});
+  if(!res.ok){ let msg='The chat could not be cleared ('+res.status+').'; try{ msg=(await res.json()).error||msg; }catch(e){} alert(msg); return; }
+  messages=[]; renderAll(); buildComposer(); startClock();
+  sideThreads=[]; closeSide(); updateSideBtn();
+};
+// Quick commands under an empty chat: the session commands once the course has a plan, setup before.
+function renderChips(){
+  const box=$('#chips'); box.innerHTML='';
+  if(!COURSE_INFO) return;
+  for(const cmd of courseReady?['continue','next','review']:['setup','status','help']){
+    const b=el('button','chip',cmd); b.type='button'; b.dataset.cmd=cmd; b.disabled=busy;
+    b.onclick=()=>sendMessage(cmd,[]); box.appendChild(b);
+  }
+}
+
+// ---------- course menu: each course has its own chat, so switching loads that course's page ----------
+function unsentText(){
+  return [...document.querySelectorAll('#parts textarea, #single')].some(t=>t.value.trim())||attachments.length>0;
+}
+(function courseMenu(){
+  const sel=$('#course');
+  if(!COURSES.length){ sel.appendChild(el('option','','No courses found')); sel.disabled=true; return; }
+  for(const c of COURSES){
+    const o=el('option','',c.name+(c.ready?'':' (not set up)')); o.value=c.id; o.selected=c.id===COURSE; sel.appendChild(o);
+  }
+  sel.onchange=()=>{
+    if(busy || (unsentText() && !confirm('Your unsent answer in this course will be lost. Switch course?'))){ sel.value=COURSE; return; }
+    const u=new URL(location.href); u.searchParams.set('c',sel.value); location.assign(u.toString());
+  };
+})();
+document.addEventListener('input',e=>{ if(e.target.tagName==='TEXTAREA'){ grow(e.target); updateHint(); } });
+
+// ---------- slide pictures: enlarge, keep the chat at the bottom, explain a missing one ----------
+let stuck=true;   // was the chat scrolled to the bottom before the last picture arrived?
+logEl.addEventListener('scroll',()=>{ stuck=nearBottom(); });
+function enlargeSlide(e){
+  const im=e.target.closest && e.target.closest('img.slideimg'); if(!im) return;
+  const cap=im.closest('.slide').querySelector('.slidecap');
+  $('#lbimg').src=im.src; $('#lbimg').alt=im.alt; $('#lbcap').textContent=cap?cap.textContent:im.alt;
+  $('#lightbox').hidden=false;
+}
+logCol.addEventListener('click',enlargeSlide);
+function showLightbox(src,alt,cap){ $('#lbimg').src=src; $('#lbimg').alt=alt; $('#lbcap').textContent=cap; $('#lightbox').hidden=false; }
+logCol.addEventListener('click',e=>{
+  const im=e.target.closest && e.target.closest('figure.drawing img'); if(im) showLightbox(im.src,im.alt,im.alt);
+});
+$('#sidelog').addEventListener('click',enlargeSlide);
+$('#lightbox').onclick=()=>{ $('#lightbox').hidden=true; };
+document.addEventListener('load',e=>{
+  if(!(e.target.classList && e.target.classList.contains('slideimg'))) return;
+  if(sideLog.contains(e.target)){ if(sideStuck) sideToBottom(); }
+  else if(stuck) toBottom();
+},true);
+document.addEventListener('error',async e=>{
+  const im=e.target;
+  if(!(im instanceof HTMLImageElement) || !im.classList.contains('slideimg')) return;
+  const src=im.getAttribute('src'); if(SLIDE_FAIL.has(src)) return;
+  SLIDE_FAIL.set(src,'the page could not be loaded');
+  try{ const why=(await (await fetch(src)).json()).error; if(why) SLIDE_FAIL.set(src,why); }catch(_){}
+  for(const x of document.querySelectorAll('img.slideimg'))
+    if(x.getAttribute('src')===src) x.replaceWith(el('span','slidemiss','Picture not available: '+SLIDE_FAIL.get(src)));
+},true);
+
+document.addEventListener('keydown',e=>{
+  if(!$('#lightbox').hidden){ if(e.key==='Escape'){ e.preventDefault(); $('#lightbox').hidden=true; } return; }
+  if(!$('#padwrap').hidden){ padKey(e); return; }
+  if(!$('#camwrap').hidden){ if(e.key==='Escape'){ e.preventDefault(); closeCam(); } return; }
+  if(!$('#fcwrap').hidden){ fcKey(e); return; }
+  if(e.key==='Escape' && dict && dict.on){ e.preventDefault(); dictStop(false); return; }
+  if(e.key==='Escape' && !askBtn.hidden){ window.getSelection().removeAllRanges(); askBtn.hidden=true; return; }
+  if(sideEl.contains(e.target)){
+    if(e.key==='Escape') closeSide();
+    else if(e.target===sideInput && e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); sideSend(); }
+    return;
+  }
+  if(e.key!=='Enter' || e.target.tagName!=='TEXTAREA' || e.isComposing) return;
+  if(e.metaKey||e.ctrlKey){ e.preventDefault(); doSend(); return; }
+  if(e.shiftKey) return;
+  e.preventDefault();
+  if(e.target.id==='single') doSend();
+  else if(e.target.id==='note') $('#send').focus();
+  else focusNext(+e.target.dataset.i);
+});
+
+// ============================ drawing pad ============================
+const ELEMENTS=['H','C','N','O','F','P','S','Cl','Br','I','B','Be','Na','K','Mg','Ca'];
+const TOOLS=[
+  ['draw','Atom / bond','Click to place an atom. Drag from an atom to another atom, or to empty space, to make a bond. Click a bond to make it double, then triple.'],
+  ['lp','Lone pair ••','Click an atom to add a lone pair. Shift-click removes one.'],
+  ['e','Electron •','Click an atom to add one unpaired electron. Shift-click removes one.'],
+  ['plus','Charge +','Click an atom to make its charge one step more positive.'],
+  ['minus','Charge −','Click an atom to make its charge one step more negative.'],
+  ['dplus','δ+','Click an atom to mark it δ+ (click again to remove).'],
+  ['dminus','δ−','Click an atom to mark it δ− (click again to remove).'],
+  ['arrow','Dipole arrow','Drag from the positive end to the negative end.'],
+  ['pen','Pen','Draw freehand for anything the other tools cannot do.'],
+  ['move','Move','Drag an atom to move it. Drag empty space to move the whole drawing.'],
+  ['erase','Erase','Click an atom, bond, arrow or pen stroke to delete it.'],
+];
+const svg=$('#padsvg');
+let pad=newPad(), padTool='draw', padEl='C', padUndo=[], padDrag=null, padFor='', padEdit=-1;
+
+function padRender(){ svg.innerHTML=padMarkup(pad,{rubber:padDrag&&padDrag.rubber}); $('#padattach').disabled=padEmpty(pad); }
+function padSnap(){ padUndo.push(JSON.stringify(pad)); if(padUndo.length>150) padUndo.shift(); }
+function padUndoOnce(){ const s=padUndo.pop(); if(s){ pad=JSON.parse(s); $('#padion').value=pad.ion; padRender(); } }
+function padPt(e){ const r=svg.getBoundingClientRect(); return {x:(e.clientX-r.left)*PAD_W/r.width, y:(e.clientY-r.top)*PAD_H/r.height}; }
+function padAtom(id){ return pad.atoms.find(a=>a.id===id); }
+function addAtom(x,y){ const a={id:pad.next++,x:r1(clamp(x,16,PAD_W-16)),y:r1(clamp(y,16,PAD_H-16)),el:padEl,lp:0,ue:0,charge:0,partial:''}; pad.atoms.push(a); return a; }
+function addBond(A,B){
+  const ex=pad.bonds.find(b=>(b.a===A.id&&b.b===B.id)||(b.a===B.id&&b.b===A.id));
+  if(ex) ex.order=ex.order%3+1; else pad.bonds.push({id:pad.next++,a:A.id,b:B.id,order:1});
+}
+function setTool(t){
+  padTool=t;
+  for(const b of document.querySelectorAll('#tools .tool')) b.classList.toggle('on',b.dataset.tool===t);
+  for(const b of document.querySelectorAll('#elements .tool')) b.classList.toggle('on',t==='draw'&&b.dataset.el===padEl);
+  $('#padhint').textContent=TOOLS.find(x=>x[0]===t)[2];
+  svg.style.cursor=t==='move'?'grab':t==='erase'?'not-allowed':'crosshair';
+}
+function setElement(v){ padEl=v; setTool('draw'); }
+
+for(const e of ELEMENTS){ const b=el('button','tool',e); b.type='button'; b.dataset.el=e; b.onclick=()=>{ $('#elcustom').value=''; setElement(e); }; $('#elements').appendChild(b); }
+{ const inp=el('input'); inp.id='elcustom'; inp.maxLength=6; inp.placeholder='other'; inp.setAttribute('aria-label','Other element or label');
+  inp.oninput=()=>{ const v=inp.value.trim(); if(v) setElement(v); }; $('#elements').appendChild(inp); }
+for(const [id,label] of TOOLS){ const b=el('button','tool',label); b.type='button'; b.dataset.tool=id; b.onclick=()=>setTool(id); $('#tools').appendChild(b); }
+
+svg.addEventListener('pointerdown',e=>{
+  if(e.button!==0) return;
+  e.preventDefault(); try{ svg.setPointerCapture(e.pointerId); }catch(_){}
+  const {x,y}=padPt(e), a=hitAtom(pad,x,y), T=padTool, less=e.shiftKey||e.altKey;
+  if(T==='draw'){
+    if(a) padDrag={k:'bond',from:a.id,x0:x,y0:y,moved:false,fresh:false};
+    else{
+      const b=hitBond(pad,x,y);
+      if(b){ padSnap(); b.order=b.order%3+1; }
+      else{ padSnap(); const n=addAtom(x,y); padDrag={k:'bond',from:n.id,x0:x,y0:y,moved:false,fresh:true}; }
+    }
+  }else if(T==='lp' && a){
+    padSnap(); a.lp=less?Math.max(0,a.lp-1):(a.lp>=4?0:a.lp+1);
+    while(a.lp*2+a.ue>8) a.ue--;
+  }else if(T==='e' && a){
+    padSnap(); a.ue=less?Math.max(0,a.ue-1):(a.ue>=4?0:a.ue+1);
+    while(a.lp*2+a.ue>8) a.lp--;
+  }else if((T==='plus'||T==='minus') && a){
+    padSnap(); a.charge=clamp(a.charge+(T==='plus'?1:-1),-4,4);
+  }else if((T==='dplus'||T==='dminus') && a){
+    padSnap(); const v=T==='dplus'?'+':'-'; a.partial=a.partial===v?'':v;
+  }else if(T==='move'){
+    padSnap(); padDrag=a?{k:'move',id:a.id,dx:a.x-x,dy:a.y-y}:{k:'pan',x,y};
+  }else if(T==='erase'){
+    const b=!a&&hitBond(pad,x,y), w=!a&&!b&&hitArrow(pad,x,y), s=!a&&!b&&!w&&hitStroke(pad,x,y);
+    if(a||b||w||s) padSnap();
+    if(a){ pad.atoms=pad.atoms.filter(t=>t!==a); pad.bonds=pad.bonds.filter(t=>t.a!==a.id&&t.b!==a.id); }
+    else if(b) pad.bonds=pad.bonds.filter(t=>t!==b);
+    else if(w) pad.arrows=pad.arrows.filter(t=>t!==w);
+    else if(s) pad.strokes=pad.strokes.filter(t=>t!==s);
+  }else if(T==='pen'){
+    padSnap(); const s={id:pad.next++,pts:[[r1(x),r1(y)]]}; pad.strokes.push(s); padDrag={k:'pen',s};
+  }else if(T==='arrow'){
+    padDrag={k:'arrow',x0:x,y0:y};
+  }
+  padRender();
+});
+
+svg.addEventListener('pointermove',e=>{
+  const d=padDrag; if(!d) return;
+  const {x,y}=padPt(e);
+  if(d.k==='bond'){
+    if(Math.hypot(x-d.x0,y-d.y0)>7) d.moved=true;
+    const A=padAtom(d.from); if(d.moved && A) d.rubber={x1:A.x,y1:A.y,x2:x,y2:y};
+  }else if(d.k==='move'){
+    const A=padAtom(d.id); if(A){ A.x=r1(clamp(x+d.dx,16,PAD_W-16)); A.y=r1(clamp(y+d.dy,16,PAD_H-16)); }
+  }else if(d.k==='pan'){
+    const dx=x-d.x, dy=y-d.y; d.x=x; d.y=y;
+    for(const a of pad.atoms){ a.x=r1(a.x+dx); a.y=r1(a.y+dy); }
+    for(const s of pad.strokes) for(const q of s.pts){ q[0]=r1(q[0]+dx); q[1]=r1(q[1]+dy); }
+    for(const w of pad.arrows){ w.x1=r1(w.x1+dx); w.y1=r1(w.y1+dy); w.x2=r1(w.x2+dx); w.y2=r1(w.y2+dy); }
+  }else if(d.k==='pen'){
+    const last=d.s.pts[d.s.pts.length-1]; if(Math.hypot(x-last[0],y-last[1])>2.5) d.s.pts.push([r1(x),r1(y)]);
+  }else if(d.k==='arrow'){
+    d.rubber={x1:d.x0,y1:d.y0,x2:x,y2:y};
+  }
+  padRender();
+});
+
+function padUp(e){
+  const d=padDrag; padDrag=null; if(!d) return;
+  const {x,y}=padPt(e);
+  if(d.k==='bond'){
+    const A=padAtom(d.from);
+    if(A && !d.moved){ if(!d.fresh && A.el!==padEl){ padSnap(); A.el=padEl; } }
+    else if(A){
+      const B=hitAtom(pad,x,y);
+      if(B && B.id!==A.id){ if(!d.fresh) padSnap(); addBond(A,B); }
+      else if(!B && Math.hypot(x-A.x,y-A.y)>=30){
+        if(!d.fresh) padSnap();
+        const step=Math.PI/12, ang=Math.round(Math.atan2(y-A.y,x-A.x)/step)*step;
+        const nx=clamp(A.x+Math.cos(ang)*BOND_LEN,16,PAD_W-16), ny=clamp(A.y+Math.sin(ang)*BOND_LEN,16,PAD_H-16);
+        const there=hitAtom(pad,nx,ny);
+        addBond(A,there&&there.id!==A.id?there:addAtom(nx,ny));
+      }
+    }
+  }else if(d.k==='pen'){
+    if(d.s.pts.length<2){ pad.strokes=pad.strokes.filter(s=>s!==d.s); padUndo.pop(); }
+  }else if(d.k==='arrow'){
+    if(Math.hypot(x-d.x0,y-d.y0)>=18){ padSnap(); pad.arrows.push({id:pad.next++,x1:r1(d.x0),y1:r1(d.y0),x2:r1(x),y2:r1(y)}); }
+  }
+  padRender();
+}
+svg.addEventListener('pointerup',padUp);
+svg.addEventListener('pointercancel',()=>{ padDrag=null; padRender(); });
+
+function padKey(e){
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return;
+  if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='z'){ e.preventDefault(); padUndoOnce(); return; }
+  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  if(e.key==='Escape'){ closePad(); return; }
+  if(e.key.length===1 || e.key==='Enter' || e.key==='Backspace') e.preventDefault();
+  const k=e.key.length===1?e.key.toUpperCase():'';
+  if(k && ELEMENTS.includes(k)){ $('#elcustom').value=''; setElement(k); }
+}
+
+function padPNG(p){
+  const {w,h,svg:markup}=padExport(p), scale=2;
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    img.onload=()=>{
+      const c=document.createElement('canvas'); c.width=w*scale; c.height=h*scale;
+      const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
+      try{ resolve(c.toDataURL('image/png')); }catch(err){ reject(err); }
+    };
+    img.onerror=()=>reject(new Error('the picture could not be rendered'));
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(markup);
+  });
+}
+
+function openPad(part,edit){
+  dictStop(false);
+  padEdit=edit===undefined?-1:edit; padFor=part||'';
+  if(padEdit>=0){ pad=JSON.parse(attachments[padEdit].model); padUndo=[]; }
+  $('#padtitle').textContent=padFor?'Drawing for part ('+padFor+')':'Draw a structure';
+  $('#padattach').textContent=padEdit>=0?'Save changes':'Attach to answer';
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  $('#padion').value=pad.ion; $('#padwrap').hidden=false; setTool(padTool); padRender();
+}
+function closePad(){ $('#padwrap').hidden=true; padDrag=null; }
+
+$('#padclose').onclick=closePad;
+$('#padundo').onclick=padUndoOnce;
+$('#padclear').onclick=()=>{ if(padEmpty(pad)&&!pad.ion) return; padSnap(); pad=newPad(); $('#padion').value=''; padRender(); };
+$('#padion').onchange=e=>{ padSnap(); pad.ion=e.target.value; padRender(); };
+$('#padattach').onclick=async()=>{
+  if(padEmpty(pad)) return;
+  try{
+    const att={png:await padPNG(pad),description:padDescribe(pad),part:padFor,model:JSON.stringify(pad)};
+    if(padEdit>=0) attachments[padEdit]=att; else attachments.push(att);
+    pad=newPad(); padUndo=[]; closePad(); renderAttachments(); updateHint();
+  }catch(err){ alert('The drawing could not be attached: '+(err.message||err)); }
+};
+
+// ============================ phone camera ============================
+// Photo shows a QR code for the camera page on the phone, which the server's phone listener serves.
+// The phone sends each photo to the server; this page takes it and attaches it to the answer:
+// every 1.5 s while the dialog is open, otherwise when the phone poll (every 5 s) reports one.
+let camTimer=0, camTaking=false;
+function fillParts(sel,value){
+  sel.innerHTML='';
+  sel.appendChild(new Option('the whole answer',''));
+  for(const p of parts) sel.appendChild(new Option('part ('+p.label+')',p.label));
+  sel.value=parts.some(p=>p.label===value)?value:'';
+  return sel;
+}
+function partSelect(value){ return fillParts(el('select'),value); }
+function setCamState(on,text){ const s=$('#camstate'); s.classList.toggle('on',!!on); s.textContent=text; }
+function renderCamState(age){
+  const on=typeof age==='number';
+  setCamState(on,on?'Phone connected. Take the photo on it.':'Waiting for your phone…');
+}
+async function openCam(part){
+  dictStop(false);
+  const byPart=parts.length>0&&partMode;
+  fillParts($('#campart'),byPart?part:''); $('#camforrow').hidden=!byPart;
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  $('#camwrap').hidden=false; setCamState(false,'Loading…');
+  let j;
+  try{ j=await (await api('/api/snap')).json(); }
+  catch(e){ setCamState(false,'The server is not answering. Is its window still open?'); return; }
+  if($('#camwrap').hidden) return;
+  if(j.error){ $('#camqr').innerHTML=''; setCamState(false,j.error); return; }
+  $('#camqr').innerHTML=j.qr;   // an SVG made by the server from its own address
+  $('#camurl').textContent=j.url; $('#camnamed').textContent=j.named; $('#camnamed').hidden=j.named===j.url;
+  renderCamState(j.phone);
+  clearInterval(camTimer); camTimer=setInterval(takeSnaps,1500); takeSnaps();
+}
+function closeCam(){ $('#camwrap').hidden=true; clearInterval(camTimer); camTimer=0; }
+async function takeSnaps(){
+  if(camTaking) return;
+  camTaking=true;
+  try{
+    const r=await api('/api/snap/take',{}); if(!r.ok) return;
+    const j=await r.json(), open=!$('#camwrap').hidden;
+    if(open) renderCamState(j.phone);
+    if(!j.photos || !j.photos.length) return;
+    const part=open&&!$('#camforrow').hidden?$('#campart').value:'';
+    for(const p of j.photos) attachments.push({png:p.png,description:'',part,photo:true});
+    const stick=nearBottom();
+    renderAttachments(); updateHint();
+    if(open) closeCam();
+    if(stick) requestAnimationFrame(toBottom);
+  }catch(e){}finally{ camTaking=false; }
+}
+$('#camclose').onclick=closeCam;
+$('#camwrap').addEventListener('click',e=>{ if(e.target===$('#camwrap')) closeCam(); });
+
+function showNotice(text){ $('#noticetext').textContent=text; $('#notice').hidden=false; }
+$('#noticeok').onclick=()=>{ $('#notice').hidden=true; };
+
+// ============================ pasted and dropped pictures ============================
+// ⌘V with a picture on the clipboard (a screenshot taken with ⌘⌃⇧4, a copied image) attaches it to
+// the answer, and so does dropping an image file anywhere on the page. Pasted or dropped on a
+// part's box, it answers that part. The picture is scaled to at most 2000 px and sent as PNG, or
+// as JPEG when the PNG would be large, so that six of them stay under the server's MAX_BODY.
+const PICTURE_PX=2000, PICTURE_BYTES=1.5e6, MAX_PICTURES=6;   // the server takes 6 pictures per message
+
+function overlayOpen(){ return ['#padwrap','#camwrap','#fcwrap','#lightbox'].some(s=>!$(s).hidden); }
+function isPicture(f){ return f && /^image\//.test(f.type||''); }
+function partOfBox(t){
+  if(!t || !(parts.length&&partMode) || !$('#parts').contains(t) || !t.dataset || t.dataset.i===undefined) return '';
+  const p=parts[+t.dataset.i]; return p?p.label:'';
+}
+
+// The pictures on the clipboard. Office apps put a picture of the copied text on the clipboard
+// next to the text: then the text is pasted as usual, unless it is only a file name or an address.
+function clipPictures(dt){
+  if(!dt) return [];
+  let files=[...(dt.files||[])].filter(isPicture);
+  if(!files.length) files=[...(dt.items||[])].filter(it=>it.kind==='file'&&/^image\//.test(it.type)).map(it=>it.getAsFile()).filter(Boolean);
+  if(!files.length) return [];
+  const text=(dt.getData('text/plain')||'').trim();
+  if(text && !/^(https?:\/\/\S+|[^\n\/\\]+\.(png|jpe?g|gif|webp|bmp|tiff?|heic|heif))$/i.test(text)) return [];
+  return files;
+}
+
+async function pictureData(file){
+  if(file.size>50e6) throw new Error('That picture is too large to attach.');
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((ok,fail)=>{
+      const i=new Image(); i.onload=()=>ok(i);
+      i.onerror=()=>fail(new Error('This picture cannot be read'+(/hei[cf]/i.test(file.type+file.name)?' here. Export it as JPEG or PNG first.':'.')));
+      i.src=url;
+    });
+    const w=img.naturalWidth, h=img.naturalHeight; if(!w||!h) throw new Error('This picture is empty.');
+    const s=Math.min(1,PICTURE_PX/Math.max(w,h)), c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(w*s)); c.height=Math.max(1,Math.round(h*s));
+    const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
+    let data=c.toDataURL('image/png');   // sharp text in screenshots
+    for(const q of [0.9,0.8,0.65]) if(data.length*0.75>PICTURE_BYTES) data=c.toDataURL('image/jpeg',q);
+    return data;
+  }finally{ URL.revokeObjectURL(url); }
+}
+
+async function addPictures(files,part){
+  if(attachments.length>=MAX_PICTURES){ showNotice('An answer can carry at most '+MAX_PICTURES+' pictures. Remove one first.'); return; }
+  let added=0;
+  for(const f of files){
+    if(attachments.length>=MAX_PICTURES){ showNotice('Only '+added+' of the pictures were attached: an answer can carry at most '+MAX_PICTURES+'.'); break; }
+    try{ attachments.push({png:await pictureData(f),description:'',part,pasted:true}); added++; }
+    catch(err){ showNotice((err&&err.message)||'This picture cannot be attached.'); }
+  }
+  if(!added) return;
+  const stick=nearBottom(); renderAttachments(); updateHint(); if(stick) requestAnimationFrame(toBottom);
+}
+
+document.addEventListener('paste',e=>{
+  if(overlayOpen() || sideEl.contains(e.target)) return;   // the side chat takes text only
+  const files=clipPictures(e.clipboardData); if(!files.length) return;
+  e.preventDefault();
+  addPictures(files,partOfBox(e.target));
+});
+
+// Dragging files over the page: drop them on the answer area (anywhere outside the side chat).
+const hasFiles=dt=>!!dt && [...(dt.types||[])].includes('Files');
+let dragDepth=0;
+document.addEventListener('dragenter',e=>{ if(hasFiles(e.dataTransfer) && !overlayOpen()){ dragDepth++; document.body.classList.add('dropping'); } });
+document.addEventListener('dragleave',e=>{ if(hasFiles(e.dataTransfer) && --dragDepth<=0){ dragDepth=0; document.body.classList.remove('dropping'); } });
+document.addEventListener('dragover',e=>{   // without this the browser would open the file instead of the app
+  if(!hasFiles(e.dataTransfer)) return;
+  e.preventDefault(); e.dataTransfer.dropEffect=overlayOpen()||sideEl.contains(e.target)?'none':'copy';
+});
+document.addEventListener('drop',e=>{
+  if(!hasFiles(e.dataTransfer)) return;
+  e.preventDefault(); dragDepth=0; document.body.classList.remove('dropping');
+  if(overlayOpen() || sideEl.contains(e.target)) return;
+  const all=[...(e.dataTransfer.files||[])], files=all.filter(isPicture);
+  if(!files.length){ showNotice('Only pictures (PNG, JPEG, GIF, WebP) can be attached to an answer.'); return; }
+  if(files.length<all.length) showNotice('Only the pictures were attached; the other files were left out.');
+  addPictures(files,partOfBox(e.target.closest&&e.target.closest('textarea')));
+});
+
+// ============================ dictation ============================
+// Dictate turns speech into text with the browser's speech recognition (Chrome, Edge, Safari).
+// Chrome does it on this Mac once its language pack is installed: the first click asks Chrome to
+// install it, and until it is there Chrome's online speech service is used. The text goes into the
+// answer box with the cursor, and the dictation follows the cursor to another box (or to the side
+// chat's question box) once the phrase in progress is written. Chrome ends a recognition after a
+// pause, so it is restarted until the student stops it. The boxes that got dictated text are sent
+// with the answer, and the tutor is told those parts were spoken (point 2 of TUTOR_NOTE).
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const DICT_LANGS=[['en-US','English (US)'],['en-GB','English (UK)'],['nl-BE','Nederlands (België)'],['nl-NL','Nederlands (Nederland)'],
+  ['fr-FR','Français'],['de-DE','Deutsch']];
+const DICT_IDLE=3*60000;   // the microphone is closed after this long without speech
+let dict=null;             // the dictation running: {rec, lang, local, on, accept, box, at, shown, error, started, heard, fast}
+const dictUsed=new Set();  // boxes with dictated text since the last send: 'single', 'note' or 'p:<label>'
+const dictLocal={};        // lang -> false once on-device recognition failed for it in this page
+const sideBox=$('#sideinput');
+let lastBox=null;          // the answer box that had the cursor last
+
+function dictLang(){
+  try{ const v=localStorage.getItem('tutorDictLang'); if(v) return v; }catch(e){}
+  return /^en-/i.test(navigator.language||'')?navigator.language:'en-US';
+}
+(function dictLangMenu(){
+  const sel=$('#dictlang'), have=new Set(DICT_LANGS.map(l=>l[0])), list=DICT_LANGS.slice();
+  let names=null; try{ names=new Intl.DisplayNames(['en'],{type:'language'}); }catch(e){}
+  for(const l of [dictLang(),...(navigator.languages||[])])
+    if(/^[a-z]{2,3}-[A-Z]{2}$/.test(l) && !have.has(l)){ have.add(l); list.push([l,names?names.of(l):l]); }
+  for(const [v,t] of list) sel.appendChild(new Option(t,v));
+  sel.value=dictLang();
+  sel.onchange=()=>{
+    try{ localStorage.setItem('tutorDictLang',sel.value); }catch(e){}
+    if(dict && dict.on){ dictStop(true); dictStart(); }
+  };
+})();
+
+function dictTarget(t){
+  if(!t || t.tagName!=='TEXTAREA' || !document.contains(t) || t.hidden) return false;
+  return t.id==='single' || $('#parts').contains(t) || t===sideBox;
+}
+document.addEventListener('focusin',e=>{ if(dictTarget(e.target)){ lastBox=e.target; if(dict&&dict.on) renderDict(); } });
+function startBox(){
+  const a=document.activeElement;
+  if(dictTarget(a)) return a;
+  if(dictTarget(lastBox)) return lastBox;
+  if(parts.length && partMode){ const all=[...document.querySelectorAll('#parts textarea[data-i]')]; return all.find(t=>!t.value.trim())||all[0]; }
+  return $('#single');
+}
+function boxKey(t){
+  if(t.id==='single') return 'single';
+  if(t.id==='note') return 'note';
+  const p=t.dataset.i!==undefined?parts[+t.dataset.i]:null; return p?'p:'+p.label:'';
+}
+function boxName(t){
+  if(!t) return 'your answer';
+  if(t===sideBox) return 'the side chat question';
+  if(t.id==='note') return 'the note';
+  const k=boxKey(t); return k.startsWith('p:')?'('+k.slice(2)+')':'your answer';
+}
+// What the server's dictated_line() takes: 'answer' for the single box, else part labels and 'note'.
+function dictatedBoxes(){
+  if(!(parts.length&&partMode)) return dictUsed.has('single')&&$('#single').value.trim()?['answer']:[];
+  const vals=partValues(), out=parts.filter((p,i)=>vals[i]&&dictUsed.has('p:'+p.label)).map(p=>p.label);
+  if(dictUsed.has('note') && $('#note') && $('#note').value.trim()) out.push('note');
+  return out;
+}
+
+function renderDict(){
+  const on=!!(dict&&dict.on), b=$('#dictbtn');
+  b.classList.toggle('on',on); b.textContent=on?'● Stop dictating':'Dictate';
+  $('#dictbar').hidden=!on;
+  if(on) setText($('#dicttext'),(dict.rec?'Listening':'Starting')+(dict.local?' on this Mac':' (browser speech service)')+
+    ' · writes into '+boxName(dictTarget(document.activeElement)?document.activeElement:dict.box||startBox()));
+}
+
+async function dictStart(){
+  if(dict){ if(dict.on) return; dictStop(true); }
+  if(!SR){
+    showNotice('Dictation does not work in this browser. Open the app in Chrome or Safari, or use the Mac\'s own dictation: press the microphone key (F5) or Fn twice in an answer box.');
+    return;
+  }
+  const box=startBox(); box.focus();
+  const d=dict={rec:null,lang:dictLang(),local:false,on:true,accept:true,box,at:null,shown:'',error:null,started:0,heard:Date.now(),fast:0};
+  renderDict();
+  if(typeof SR.available==='function' && dictLocal[d.lang]!==false){
+    try{
+      const opt={langs:[d.lang],processLocally:true}, st=await SR.available(opt);
+      if(st==='available') d.local=true;
+      else if(st==='downloadable'||st==='downloading'){
+        // Chrome says whether a pack is installed only after the page asked for it. Asking again
+        // is quick when it is there; a download goes on while the online service is used.
+        const asked=SR.install(opt).catch(()=>false);
+        const got=await Promise.race([asked,new Promise(r=>setTimeout(()=>r(null),1500))]);
+        if(got===true) d.local=true; else if(got===false) dictLocal[d.lang]=false;
+      }else dictLocal[d.lang]=false;
+    }catch(e){}
+  }
+  if(dict!==d || !d.on) return;   // stopped while Chrome was asked
+  dictRun(d);
+}
+
+function dictRun(d){
+  const rec=new SR(); d.rec=rec;
+  rec.lang=d.lang; rec.continuous=true; rec.interimResults=true; rec.maxAlternatives=1;
+  if(d.local){ try{ rec.processLocally=true; }catch(e){ d.local=false; } }
+  rec.onresult=e=>{
+    if(!d.accept || d.rec!==rec) return;
+    let fin='', interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const r=e.results[i], t=r[0]?r[0].transcript:'';
+      if(r.isFinal) fin+=' '+t; else interim+=' '+t;
+    }
+    if(fin.trim()) dictWrite(d,fin,true);
+    if(interim.trim()||d.shown) dictWrite(d,interim,false);
+    d.fast=0; d.heard=Date.now();
+  };
+  rec.onerror=e=>{ if(d.rec===rec) d.error=e.error; };
+  rec.onend=()=>{
+    if(d.rec!==rec) return;
+    const err=d.error; d.error=null;
+    if(d.on && dict===d){
+      if(d.local && ['service-not-allowed','language-not-supported','network'].includes(err)){   // on-device failed: go online
+        dictLocal[d.lang]=false; d.local=false; return dictRun(d);
+      }
+      const why=dictProblem(err);
+      if(why) return dictEnd(d,why);
+      d.fast=Date.now()-d.started<2000?d.fast+1:0;   // a recognition that ends at once, again and again
+      if(d.fast>=5) return dictEnd(d,'Dictation keeps stopping. Check the microphone, then click Dictate again.');
+      if(Date.now()-d.heard>DICT_IDLE) return dictEnd(d,'Dictation stopped after 3 minutes without speech. Click Dictate to go on.');
+      return dictRun(d);
+    }
+    dictEnd(d,'');
+  };
+  d.started=Date.now();
+  try{ rec.start(); }catch(err){ return dictEnd(d,'Dictation could not start: '+((err&&err.message)||err)); }
+  renderDict();
+}
+
+function dictProblem(err){
+  if(!err || err==='no-speech' || err==='aborted') return '';
+  if(err==='not-allowed') return 'The microphone is blocked for this page. Click the icon at the right end of the address bar and allow the microphone. '+
+    'If that does not help: System Settings → Privacy & Security → Microphone → turn it on for your browser.';
+  if(err==='audio-capture') return 'No microphone was found, or another app is using it.';
+  if(err==='network') return 'Dictation needs the internet until Chrome has installed its on-device speech pack for this language. Check the connection and try again.';
+  if(err==='service-not-allowed') return 'This browser does not allow speech recognition here. In Safari, turn on Dictation in System Settings → Keyboard.';
+  if(err==='language-not-supported') return 'The browser cannot recognise this language. Pick another one next to Stop dictating.';
+  return 'Dictation stopped ('+err+').';
+}
+
+// The phrase in progress is shown in the box as it is heard and replaced when it is final.
+function dictWrite(d,text,final){
+  let box=d.box;
+  const here=document.activeElement;
+  if(!d.shown && dictTarget(here) && here!==box){ box=d.box=here; d.at=null; }   // a new phrase follows the cursor
+  if(!dictTarget(box)){ box=d.box=startBox(); d.at=null; d.shown=''; }        // the composer was rebuilt
+  let v=box.value;
+  if(d.shown && v.slice(d.at,d.at+d.shown.length)!==d.shown){                   // the box changed meanwhile
+    const k=v.indexOf(d.shown); if(k>=0) d.at=k; else { d.at=null; d.shown=''; }
+  }
+  if(!d.shown){   // a new phrase: at the cursor, replacing any selected text
+    if(here===box){
+      const a=box.selectionStart, b=box.selectionEnd;
+      if(b>a){ v=v.slice(0,a)+v.slice(b); box.value=v; }
+      d.at=a;
+    }else if(d.at===null || d.at>v.length) d.at=v.length;
+  }
+  const before=v.slice(0,d.at), after=v.slice(d.at+d.shown.length);
+  let t=text.replace(/\s+/g,' ').trim(), head='', tail='';
+  if(t){
+    if(/(^|[.?!\n])\s*$/.test(before)) t=t[0].toUpperCase()+t.slice(1);
+    if(before && !/[\s(\[]$/.test(before)) head=' ';
+    if(after && /^[^\s.,;:!?)\]]/.test(after)) tail=' ';
+  }
+  box.value=before+head+t+tail+after;
+  const end=d.at+head.length+t.length;
+  if(here===box) box.setSelectionRange(end,end);
+  if(final){ d.at=end; d.shown=''; } else d.shown=head+t+tail;
+  if(t){ const k=boxKey(box); if(k&&box!==sideBox) dictUsed.add(k); activity(); }
+  grow(box); if(box!==sideBox) updateHint();
+  renderDict();
+}
+
+// Stop: abort drops the phrase still being heard (on Send, it must not land in the next answer);
+// otherwise the browser first delivers it.
+function dictStop(abort){
+  const d=dict; if(!d) return;
+  d.on=false;
+  if(abort || !d.rec){ d.accept=false; dict=null; try{ d.rec&&d.rec.abort(); }catch(e){} }
+  else{ try{ d.rec.stop(); }catch(e){} setTimeout(()=>{ if(dict===d) dictEnd(d,''); },4000); }
+  renderDict();
+}
+function dictEnd(d,why){
+  d.on=false; d.accept=false;
+  if(dict===d) dict=null;
+  try{ d.rec&&d.rec.abort(); }catch(e){}
+  renderDict();
+  if(why) showNotice(why);
+}
+for(const id of ['#dictbtn','#dictstop']) $(id).addEventListener('mousedown',e=>e.preventDefault());   // keep the cursor in its box
+$('#dictbtn').onclick=()=>{ if(dict&&dict.on) dictStop(false); else dictStart(); };
+$('#dictstop').onclick=()=>dictStop(false);
+
+// ============================ side chats ============================
+// Highlight text in the chat, click "Ask about this", and the question goes to a side chat in the
+// panel on the right. Each side chat has its own tutor session: the server gives it the main chat
+// as context, and the main chat never sees it.
+const sideEl=$('#side'), sideLog=$('#sidelog'), sideInput=$('#sideinput'), askBtn=$('#askbtn');
+let sideThreads=[];   // {id, time, quote, index, messages}; id is '' until the server has made it
+let sideAt=null;      // what the panel shows: a thread, 'list', or null when it is closed
+let sideBusy=false, sideLive=null, sideStuck=true, askSel=null, selecting=false, askRaf=0;
+
+const sideNearBottom=()=>sideLog.scrollHeight-sideLog.scrollTop-sideLog.clientHeight<100;
+const sideToBottom=()=>{ sideLog.scrollTop=sideLog.scrollHeight; };
+sideLog.addEventListener('scroll',()=>{ sideStuck=sideNearBottom(); });
+
+function shortTime(t){
+  if(!t) return '';
+  const d=new Date(), today=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  return t.slice(0,10)===today?t.slice(11,16):t.slice(0,10)+' '+t.slice(11,16);
+}
+
+// The highlighted passage, if the selection lies inside the chat.
+function readSelection(){
+  const s=window.getSelection();
+  if(!s || s.isCollapsed || !s.rangeCount) return null;
+  const r=s.getRangeAt(0);
+  if(!logCol.contains(r.commonAncestorContainer)) return null;
+  const quote=s.toString().replace(/\n{3,}/g,'\n\n').trim();
+  if(!quote) return null;
+  const msg=[...logCol.querySelectorAll('.msg')].find(m=>r.intersectsNode(m));
+  return {range:r, quote:quote.slice(0,4000), index:msg&&msg.dataset.i!==undefined?+msg.dataset.i:-1};
+}
+
+// Show "Ask about this" under the end of the selection, or above it when there is no room below.
+function placeAsk(){
+  askSel=selecting?null:readSelection();
+  if(!askSel){ askBtn.hidden=true; return; }
+  const rects=[...askSel.range.getClientRects()].filter(x=>x.width||x.height), box=logEl.getBoundingClientRect();
+  const first=rects[0], last=rects[rects.length-1];
+  if(!last || last.top>box.bottom || first.bottom<box.top){ askBtn.hidden=true; return; }
+  askBtn.hidden=false;
+  const w=askBtn.offsetWidth, h=askBtn.offsetHeight;
+  let top=last.bottom+8;
+  if(top+h>box.bottom-4) top=Math.max(box.top+4,first.top-h-8);
+  askBtn.style.top=top+'px';
+  askBtn.style.left=clamp(last.right-w/2,box.left+8,box.right-w-8)+'px';
+}
+function queueAsk(){ if(!askRaf) askRaf=requestAnimationFrame(()=>{ askRaf=0; placeAsk(); }); }
+
+document.addEventListener('selectionchange',queueAsk);
+logEl.addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse' && e.button===0){ selecting=true; askBtn.hidden=true; } });
+document.addEventListener('pointerup',()=>{ if(selecting){ selecting=false; queueAsk(); } });
+logEl.addEventListener('scroll',queueAsk);
+window.addEventListener('resize',queueAsk);
+askBtn.addEventListener('pointerdown',e=>e.preventDefault());   // keep the selection while clicking
+askBtn.onclick=()=>{
+  const s=askSel; if(!s) return;
+  window.getSelection().removeAllRanges(); askBtn.hidden=true;
+  openSide({id:'',time:'',quote:s.quote,index:s.index,messages:[]});
+  sideInput.focus();
+};
+
+function updateSideBtn(){
+  $('#sidebtn').hidden=!sideThreads.length; $('#sidecount').textContent=sideThreads.length||'';
+  $('#sidebtn').setAttribute('aria-expanded',String(!!sideAt));
+}
+
+function openSide(view){
+  const stick=nearBottom();
+  sideAt=view; sideEl.hidden=false; document.body.classList.add('sideopen'); renderSide();
+  if(stick) requestAnimationFrame(toBottom);   // a docked panel narrows the chat
+}
+function closeSide(){
+  const stick=nearBottom();
+  sideAt=null; sideEl.hidden=true; document.body.classList.remove('sideopen'); updateSideBtn();
+  if(stick) requestAnimationFrame(toBottom);
+}
+
+// Scroll the main chat to the message a passage came from and make it flash.
+function showSource(i){
+  const m=logCol.querySelector('.msg[data-i="'+i+'"]'); if(!m) return;
+  if(getComputedStyle(document.body).paddingRight==='0px') closeSide();   // the panel covers the chat
+  m.scrollIntoView({block:'center',behavior:'smooth'});
+  m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash');
+}
+
+function sideControls(){
+  const th=sideAt&&sideAt!=='list'?sideAt:null, here=!!(th&&sideLive&&sideLive.th===th);
+  const s=$('#sidestatus'), t=here?sideLive.status:''; s.hidden=!t; s.textContent=t||'';
+  $('#sidestop').hidden=!here;
+  $('#sidesend').disabled=sideBusy;
+  $('#sidesend').title=sideBusy&&!here?'Wait until the other side question is answered.':'';
+}
+
+function renderSide(){
+  updateSideBtn();
+  if(!sideAt) return;
+  const list=sideAt==='list', th=list?null:sideAt;
+  $('#sidetitle').textContent=list?'Side chats':th.messages.length?'Side chat':'New side question';
+  $('#sideback').hidden=list || !sideThreads.some(t=>t!==th);
+  $('#sidefoot').hidden=list;
+  sideLog.innerHTML='';
+  if(list){
+    if(!sideThreads.length) sideLog.appendChild(el('div','hint','No side chats yet. Highlight text in the chat and click “Ask about this”.'));
+    for(const t of [...sideThreads].reverse()){
+      const row=el('div','thread'), open=el('button'), del=el('button','mini','Delete');
+      const n=t.messages.filter(m=>m.role==='user').length;
+      open.type='button'; open.append(el('span','tq',t.quote),el('span','tmeta',n+(n===1?' question':' questions')+(t.time?' · '+shortTime(t.time):'')));
+      open.onclick=()=>openSide(t);
+      del.type='button'; del.disabled=!!(sideLive&&sideLive.th===t); del.onclick=()=>deleteSide(t);
+      row.append(open,del); sideLog.appendChild(row);
+    }
+    sideControls(); return;
+  }
+  sideLog.appendChild(el('div','quote',th.quote));
+  const meta=el('div','quotemeta'), src=messages[th.index];
+  meta.appendChild(el('span','',src?(src.role==='user'?'Highlighted in your answer':'Highlighted in the tutor’s message'):'Highlighted in the chat'));
+  if(src && logCol.querySelector('.msg[data-i="'+th.index+'"]')){
+    const go=el('button','link','Show in chat'); go.type='button'; go.onclick=()=>showSource(th.index); meta.appendChild(go);
+  }
+  sideLog.appendChild(meta);
+  if(th.error) sideLog.appendChild(el('div','error',th.error));
+  if(!th.messages.length && !th.error) sideLog.appendChild(el('div','hint','Ask what you want to know about this passage. The tutor here sees the main chat, but the main chat does not see this.'));
+  for(const m of th.messages){
+    const node=msgEl(m); if(sideLive&&sideLive.msg===m) node.id='sidestream';
+    sideLog.appendChild(node);
+  }
+  sideToBottom(); sideStuck=true; sideControls();
+}
+
+async function sideSend(){
+  const th=sideAt, text=sideInput.value.trim();
+  if(sideBusy || !th || th==='list' || !text) return;
+  sideInput.value=''; grow(sideInput); th.error='';
+  if(!sideThreads.includes(th)) sideThreads.push(th);
+  const um={role:'user',text}, tm={role:'tutor',text:''};
+  th.messages.push(um,tm);
+  sideBusy=true; sideLive={th,msg:tm,status:'Sending…'};
+  if(sideAt===th) renderSide(); else updateSideBtn();
+  const status=t=>{ sideLive.status=t; if(sideAt===th) sideControls(); };
+  let raf=0;
+  const paint=()=>{
+    raf=0; const node=document.getElementById('sidestream'); if(!node) return;
+    const body=node.querySelector('.md'), stick=sideNearBottom(), olds=[...body.querySelectorAll('img.slideimg')];
+    body.innerHTML=md(hidePartialSlide(stripProgress(tm.text,true))); reuseSlides(body,olds);
+    if(stick) sideToBottom();
+  };
+  try{
+    const res=await api('/api/side/ask',th.id?{id:th.id,text}:{quote:th.quote,index:th.index,text});
+    await readEvents(res,ev=>{
+      if(ev.type==='thread'){ th.id=ev.thread.id; th.time=ev.thread.time; }
+      else if(ev.type==='text'){ tm.text+=ev.delta; status(''); if(!raf) raf=requestAnimationFrame(paint); }
+      else if(ev.type==='status') status(ev.text);
+      else if(ev.type==='error') tm.error=ev.message;
+    });
+  }catch(e){ tm.error=tm.error||('Connection problem: '+(e.message||e)+' Is the server window still open?'); }
+  if(raf) cancelAnimationFrame(raf);
+  tm.text=tm.text.trim();
+  if(!tm.text && !tm.error) tm.error='The tutor sent no reply.';
+  sideBusy=false; sideLive=null;
+  if(!th.id){              // the server never made this side chat: keep the passage, give the question back
+    th.messages=[]; th.error=tm.error; sideThreads=sideThreads.filter(t=>t!==th);
+  }
+  if(!tm.text && !sideInput.value){ sideInput.value=text; grow(sideInput); }
+  const node=document.getElementById('sidestream');
+  if(sideAt===th && node && th.id){
+    const fresh=msgEl(tm), stick=sideNearBottom();
+    reuseSlides(fresh,[...node.querySelectorAll('img.slideimg')]); node.replaceWith(fresh);
+    if(stick) sideToBottom();
+    sideControls(); updateSideBtn();
+  }else renderSide();
+}
+
+async function deleteSide(t){
+  if(!confirm('Delete this side chat?')) return;
+  if(t.id){
+    const res=await api('/api/side/delete',{id:t.id});
+    if(!res.ok){ let msg='It could not be deleted ('+res.status+').'; try{ msg=(await res.json()).error||msg; }catch(e){} alert(msg); return; }
+  }
+  sideThreads=sideThreads.filter(x=>x!==t);
+  if(sideAt===t) sideAt='list';
+  renderSide();
+}
+
+// The side chats from the server. While one is still being answered (after a page reload), poll.
+async function loadSide(){
+  let s;
+  try{ s=await (await api('/api/side')).json(); }catch(e){ return; }
+  const at=sideAt&&sideAt!=='list'?sideAt.id:null;
+  sideThreads=s.threads||[]; sideBusy=!!s.busy; sideLive=null;
+  if(s.busy){
+    const th=sideThreads.find(t=>t.id===s.thread);
+    if(th){ const tm={role:'tutor',text:s.partial||''}; th.messages.push(tm); sideLive={th,msg:tm,status:s.status||'The tutor is answering…'}; }
+    setTimeout(loadSide,1500);
+  }
+  if(at) sideAt=sideThreads.find(t=>t.id===at)||'list';
+  renderSide();
+}
+
+$('#sidebtn').onclick=()=>{ sideAt==='list'?closeSide():openSide('list'); };
+$('#sideback').onclick=()=>openSide('list');
+$('#sideclose').onclick=closeSide;
+$('#sidesend').onclick=sideSend;
+$('#sidestop').onclick=()=>api('/api/side/stop',{});
+
+// ============================ focus timer ============================
+// The clock runs for the question in the tutor's latest message (one with a progress marker whose "expect"
+// is not 0). At the budget: a note and a chime. At twice the budget with 2 min without typing, or after
+// 5 min off the page: a macOS notification and sound from the server (on a phone, a chime), every 5 min
+// up to 6 times, and the tab title says a question is waiting. Typing, clicking or scrolling in the page
+// counts as working. The session time comes from the server (pace) and keeps running here.
+let pace=null, clock=null, audio=null, lastTick=Date.now(), lastInput=Date.now();
+let awaySince=document.hidden||!document.hasFocus()?Date.now():0;
+const BASE_TITLE=document.title, paceDismissed=new Set();
+const setText=(e,t)=>{ if(e.textContent!==t) e.textContent=t; };   // a live region speaks only on a change
+
+function startClock(){
+  clock=null;
+  const m=messages[messages.length-1], p=m&&m.role==='tutor'?parseProgress(m.text):null, budget=budgetOf(p);
+  if(!busy && budget){
+    const now=Date.now(); let start=Date.parse(m.time||'');
+    if(isNaN(start)||start>now||now-start>120*MIN) start=now;   // an old question: a new sitting starts now
+    clock={start,budget,extra:0,away:0,warned:false,notified:0,count:0};
+  }
+  renderClock();
+}
+
+// What the tutor is told about the answer being sent (point 6 of TUTOR_NOTE in server.py).
+function clockReport(){
+  if(!clock) return null;
+  const now=Date.now(), away=clock.away+(awaySince?now-Math.max(awaySince,clock.start):0);
+  return {answer:Math.round((now-clock.start)/1000),budget:clock.budget,away:Math.round(away/1000)};
+}
+
+function renderClock(){
+  const now=Date.now(), c=$('#clock'), n=$('#nudge');
+  if(!clock){ c.hidden=true; n.hidden=true; setTitle(''); return; }
+  const used=now-clock.start, first=(clock.budget+clock.extra)*MIN, second=(2*clock.budget+clock.extra)*MIN;
+  const away=awaySince?now-Math.max(awaySince,clock.start):0, idle=now-Math.max(lastInput,clock.start);
+  const mins=fmtMinutes(Math.floor(used/MIN));
+  c.hidden=false; c.className='clock'+(used>=second?' late':used>=first?' over':'');
+  c.textContent='⏱ '+fmtClock(used)+' / '+(clock.budget+clock.extra)+' min';
+  c.title='Time on this question. The tutor expects about '+clock.budget+' min.';
+  if(used>=first && !clock.warned){ clock.warned=true; chime(); }
+  n.hidden=used<first; n.classList.toggle('late',used>=second);
+  setText($('#nudgetext'),used>=second
+    ?'Twice the time this question should take. Send what you have now: a partial answer or “I don\'t know” is fine.'
+    :'Time is up for this question ('+clock.budget+' min). Finish your answer, or write “I don\'t know”.');
+  const gone=away>=FOCUS.away*MIN, stalled=used>=second&&idle>=FOCUS.idle*MIN;
+  if((gone||stalled) && now-clock.notified>=FOCUS.repeat*MIN && clock.count<FOCUS.repeats){
+    clock.notified=now; clock.count++;
+    alertMac(gone?'Your question has been waiting '+mins+'. Come back to the tutor.'
+      :mins+' on this question (about '+clock.budget+' min expected). Send what you have.');
+  }
+  setTitle(gone||stalled?'⏰ Question waiting · '+mins:'');
+}
+
+function setTitle(t){ const want=phoneOpen?'📱 Put your phone down':t||BASE_TITLE; if(document.title!==want) document.title=want; }
+
+// ---------- phone: an iPhone shortcut tells the server when a distracting app is opened or closed ----------
+// The server rings the Mac; the page shows how long the phone has been out, then a short summary.
+// The first key press or click in the page ends the phone time. The poll also tells the server
+// that the page is open, which it needs before it counts a phone check or turns on the Study Focus.
+let phoneOpen=null, phoneUntil=0, phoneBack=false;
+async function pollPhone(){
+  let s;
+  try{ const r=await api('/api/phone'); if(!r.ok) return; s=await r.json(); }catch(e){ return; }
+  if(s.snaps && !document.hidden) takeSnaps();
+  const was=phoneOpen; phoneOpen=s.open||null;
+  if(phoneOpen){
+    phoneBack=false;
+    const at=new Date(Date.parse(phoneOpen.since)).toTimeString().slice(0,5);
+    setText($('#phonetext'),'📱 Phone opened'+(phoneOpen.app?' ('+phoneOpen.app+')':'')+' at '+at+'. Put it down and come back to the question.');
+  }else if(was){
+    const last=s.last||{seconds:0};
+    setText($('#phonetext'),'Back after '+fmtSpan(last.seconds)+'. Phone this session: '+s.checks+'×, '+fmtSpan(s.seconds)+'.');
+    phoneUntil=Date.now()+20000;
+  }
+  renderPhone();
+}
+function fmtSpan(sec){ sec=Math.round(sec||0); return sec<60?sec+' s':fmtMinutes(Math.round(sec/60)); }
+function renderPhone(){
+  const note=$('#phonenote');
+  note.hidden=!phoneOpen && Date.now()>phoneUntil;
+  $('#phonetime').textContent=phoneOpen?fmtClock(Date.now()-Date.parse(phoneOpen.since)):'';
+  if(phoneOpen) setTitle(document.title);
+}
+pollPhone(); setInterval(pollPhone,5000);
+
+// Time on the session in the progress bar, and a note once it passes 90 min (again every 30 min).
+function renderPace(){
+  const t=$('#progtime'), w=$('#progpace'), note=$('#pacenote');
+  const m=pace&&progNow&&String(pace.session)===progNow.session?paceMinutes(pace,Date.now()):null;
+  if(m===null){ t.textContent=''; w.textContent=''; note.hidden=true; return; }
+  const timed=pace.open&&progNow.kind!=='mock', behind=m-Math.round(progNow.pct/100*FOCUS.plan);
+  setText(t,' · '+fmtMinutes(m)); t.classList.toggle('late',timed&&m>=FOCUS.long);
+  setText(w,fmtMinutes(m)+(pace.open?' so far':progNow.paused?' so far · paused':' in all')+
+    (timed?(behind>=5?' · ~'+fmtMinutes(behind)+' behind the '+FOCUS.plan+'-min plan':' · on pace'):''));
+  const k=timed&&m>=FOCUS.long?Math.floor((m-FOCUS.long)/FOCUS.longEvery):-1, key=pace.session+':'+k;
+  let seen=paceDismissed.has(key);
+  try{ seen=seen||localStorage.getItem('tutorPace:'+COURSE+':'+key)==='1'; }catch(e){}
+  if(k<0||seen){ note.hidden=true; return; }
+  setText($('#pacetext'),'Over '+fmtMinutes(FOCUS.long+k*FOCUS.longEvery)+' on '+progNow.label+
+    ' (plan: 60 to 90 min). Finish this chunk, then ask the tutor to save a resume point.');
+  if(note.hidden||note.dataset.key!==key){ note.hidden=false; note.dataset.key=key; chime(); }
+}
+
+function chime(){
+  try{
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+    if(audio.state==='suspended') audio.resume().catch(()=>{});
+    const t=audio.currentTime;
+    for(const [f,d] of [[880,0],[660,.2]]){
+      const o=audio.createOscillator(), g=audio.createGain();
+      o.frequency.value=f; g.gain.setValueAtTime(.0001,t+d);
+      g.gain.exponentialRampToValueAtTime(.3,t+d+.02); g.gain.exponentialRampToValueAtTime(.0001,t+d+.4);
+      o.connect(g); g.connect(audio.destination); o.start(t+d); o.stop(t+d+.45);
+    }
+  }catch(e){}
+}
+
+// The server shows a macOS notification and plays a sound. It does not for a phone: then the page chimes.
+function alertMac(text){
+  api('/api/nudge',{text}).then(r=>r.ok?r.json():{}).then(j=>{ if(!j.sent) chime(); }).catch(()=>chime());
+}
+
+function activity(){
+  lastInput=Date.now();
+  if(clock) clock.count=0;   // back at work: a later lapse gets its full round of alerts
+  if(phoneOpen && !phoneBack){ phoneBack=true; api('/api/phone/back',{}).then(pollPhone,()=>{}); }
+  try{   // a browser lets a page play sound only after a click or a key press
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+    if(audio.state==='suspended') audio.resume().catch(()=>{});
+  }catch(e){}
+}
+for(const ev of ['keydown','pointerdown','wheel','touchstart','input'])
+  document.addEventListener(ev,activity,{capture:true,passive:true});
+
+function setAway(on){
+  const now=Date.now();
+  if(on){ if(!awaySince) awaySince=now; }
+  else if(awaySince){ if(clock) clock.away+=Math.max(0,now-Math.max(awaySince,clock.start)); awaySince=0; }
+  renderClock();
+}
+document.addEventListener('visibilitychange',()=>setAway(document.hidden||!document.hasFocus()));
+window.addEventListener('blur',()=>setAway(true));
+window.addEventListener('focus',()=>setAway(false));
+
+$('#snooze').onclick=()=>{
+  if(!clock) return;
+  const used=(Date.now()-clock.start)/MIN;
+  clock.extra=Math.max(clock.extra,Math.ceil(used-clock.budget))+FOCUS.snooze;   // 5 min from now
+  clock.warned=false; clock.count=0; renderClock();
+};
+$('#pacedismiss').onclick=()=>{
+  const key=$('#pacenote').dataset.key; paceDismissed.add(key);
+  try{ localStorage.setItem('tutorPace:'+COURSE+':'+key,'1'); }catch(e){}
+  $('#pacenote').hidden=true;
+};
+setInterval(()=>{
+  const now=Date.now();
+  if(now-lastTick>10*MIN && clock){   // the computer slept: count this question from now
+    Object.assign(clock,{start:now,extra:0,away:0,warned:false,notified:0,count:0});
+    if(awaySince) awaySince=now;
+  }
+  lastTick=now; renderClock(); renderPace(); renderPhone();
+},1000);
+
+// ============================== flashcards ==============================
+// Decks come from the course's study/app/cards: one JSON file per deck, pictures made by its own scripts.
+// The student grades each card; the server keeps the scores in data/cards.json. The tutor does not see them.
+// Each card is practised in two directions: 'pic' shows the structure (say the name),
+// 'name' shows the name (draw the structure). Each direction has its own score.
+const fcWrap=$('#fcwrap'), fcBody=$('#fcbody'), fcDialog=fcWrap.querySelector('.fc');
+const FC_LEVELS=['again','learning','known'];
+let fcDecks=null, fcStats={}, fcDeck=null, fcRound=null, fcReturn=null;
+let fcOpt={deck:'',set:'all',side:'pic',order:'weak',count:'20'};
+try{ Object.assign(fcOpt,JSON.parse(localStorage.getItem('tutorCards')||'{}')); }catch(e){}
+function fcSave(){ try{ localStorage.setItem('tutorCards',JSON.stringify(fcOpt)); }catch(e){} }
+
+function fcStat(card,side){ const s=fcStats[fcDeck.id+'/'+card.id+'/'+side]; return s&&typeof s==='object'?s:null; }
+function fcLevel(s){ return !s?'new':s.box>=3?'known':s.box>=1?'learning':'again'; }
+function fcCardLevel(card){   // the weaker of the directions practised so far
+  const seen=['pic','name'].map(sd=>fcStat(card,sd)).filter(Boolean);
+  return seen.length?FC_LEVELS[Math.min(...seen.map(s=>FC_LEVELS.indexOf(fcLevel(s))))]:'new';
+}
+function fcPool(set){
+  const cards=fcDeck.cards.filter(c=>c&&c.id&&c.name);
+  if(set==='weak') return cards.filter(c=>['again','learning'].includes(fcCardLevel(c)));
+  return set==='all'?cards:cards.filter(c=>c.set===set);
+}
+function fcShuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function fcKbd(t){ return el('kbd','',t); }
+
+// The cards of a new round, from the options: weakest first puts "again" first, then new cards, then by box.
+function fcBuild(){
+  let items=fcPool(fcOpt.set).map(card=>({card,side:fcOpt.side==='mix'?(Math.random()<.5?'pic':'name'):fcOpt.side}));
+  fcShuffle(items);
+  if(fcOpt.order==='weak'){
+    const rank=it=>{ const s=fcStat(it.card,it.side); return !s?1:s.box===0?0:s.box+1; };
+    const last=it=>(fcStat(it.card,it.side)||{}).last||'';
+    items.sort((a,b)=>rank(a)-rank(b)||last(a).localeCompare(last(b)));
+  }
+  return fcOpt.count==='all'?items:items.slice(0,+fcOpt.count);
+}
+
+function fcStart(items){
+  if(!items.length) return;
+  fcRound={queue:items.slice(),total:items.length,done:0,first:new Map(),shown:false};
+  fcRenderCard();
+}
+
+function fcOnePic(name,alt,label){
+  const box=el('div','fcpic'), img=el('img');
+  img.alt=alt; img.decoding='async';
+  img.onload=()=>{ img.style.width=Math.round(img.naturalWidth/2)+'px'; };   // drawn at twice the size, for sharp text
+  img.onerror=()=>box.replaceWith(el('span','slidemiss','Picture not available. Run study/app/cards/make_cards.py, then reload.'));
+  img.src='/cards/img/'+encodeURIComponent(fcDeck.id)+'/'+encodeURIComponent(name)+'.png?'+picQuery();
+  if(label) box.appendChild(el('div','fccap',label));
+  box.appendChild(img); return box;
+}
+
+// A card has one picture ("img": <card>.png) or several ("imgs": <card>-<key>.png, each with a caption).
+function fcPic(card,alt){
+  if(!Array.isArray(card.imgs)||!card.imgs.length) return fcOnePic(card.id,alt,'');
+  const wrap=el('div','fcpics');
+  for(const im of card.imgs) wrap.appendChild(fcOnePic(card.id+'-'+im.key,alt+' ('+(im.label||im.key)+')',im.label||''));
+  return wrap;
+}
+
+function fcSlide(src){
+  $('#lbimg').src=slideSrc(src.pdf,src.page); $('#lbimg').alt=src.label||('Page '+src.page);
+  $('#lbcap').textContent=(src.label||'Page '+src.page)+' · '+src.pdf.split('/').pop().replace(/\.pdf$/i,'')+', page '+src.page;
+  $('#lightbox').hidden=false;
+}
+
+function fcBack(card){
+  const d=el('div','fcback');
+  if(card.formula) d.appendChild(el('div','formula',card.formula));
+  if(card.where) d.appendChild(el('div','where',card.where));
+  if(card.facts&&card.facts.length){ const ul=el('ul'); for(const f of card.facts) ul.appendChild(el('li','',f)); d.appendChild(ul); }
+  if(card.confuse){ const c=el('div','fcconf'); c.append(el('b','','Do not confuse: '),card.confuse); d.appendChild(c); }
+  if(card.note){ const n=el('div','fcnote'); n.append(el('b','','Check: '),card.note); d.appendChild(n); }
+  if(card.sources&&card.sources.length){
+    const s=el('div','fcsrc',fcDeck.sources_label||'On the slides:');
+    for(const src of card.sources){ const b=el('button','mini',src.label||('p'+src.page)); b.onclick=()=>fcSlide(src); s.appendChild(b); }
+    d.appendChild(s);
+  }
+  return d;
+}
+
+function fcFocus(){ if(!fcWrap.contains(document.activeElement)) fcDialog.focus({preventScroll:true}); }
+
+function fcHead(){
+  $('#fctitle').textContent=fcDeck?fcDeck.title||'Flashcards':'Flashcards';
+  $('#fcsetup').hidden=!fcRound;
+}
+
+function fcRenderSetup(){
+  fcRound=null; fcHead(); $('#fcsub').textContent=fcDeck.cards.length+' cards';
+  fcBody.innerHTML='';
+  if(fcDeck.about) fcBody.appendChild(el('div','hint',fcDeck.about));
+  const weak=fcPool('weak').length;
+  if(fcOpt.set==='weak'&&!weak) fcOpt.set='all';
+  if(fcOpt.set!=='all'&&fcOpt.set!=='weak'&&!(fcDeck.sets||[]).some(s=>s.id===fcOpt.set)) fcOpt.set='all';
+  const opts=el('div','fcopts');
+  const row=(label,key,choices)=>{
+    const g=el('div','fcseg');
+    for(const [v,t,off] of choices){
+      const b=el('button','tool'+(fcOpt[key]===v?' on':''),t); b.disabled=!!off;
+      b.onclick=()=>{ fcOpt[key]=v; fcSave(); if(key==='deck') fcDeck=fcDecks.find(d=>d.id===v)||fcDeck; fcRenderSetup(); };
+      g.appendChild(b);
+    }
+    opts.append(el('span','lbl',label),g);
+  };
+  if(fcDecks.length>1) row('Deck','deck',fcDecks.map(d=>[d.id,d.title||d.id]));
+  row('Cards','set',[['all','All ('+fcPool('all').length+')'],
+    ...(fcDeck.sets||[]).map(s=>[s.id,s.label+' ('+fcPool(s.id).length+')']),['weak','Weak ('+weak+')',!weak]]);
+  row('Front shows','side',[['pic',fcDeck.label_pic||'Picture → name'],['name',fcDeck.label_name||'Name → picture'],['mix','Mixed']]);
+  row('Order','order',[['weak','Weakest first'],['shuffle','Shuffled']]);
+  row('How many','count',[['10','10'],['20','20'],['all','All']]);
+  fcBody.appendChild(opts);
+  const go=el('div','fcrow'), start=el('button','primary','Start'), browse=el('button','','Look through them first');
+  start.onclick=()=>fcStart(fcBuild());
+  browse.onclick=fcRenderBrowse;
+  go.append(start,browse); fcBody.appendChild(go);
+  const grid=el('div','fcgrid');
+  for(const c of fcPool('all')){ const ch=el('span','fcchip'); ch.append(el('span','fcdot '+fcCardLevel(c)),c.name); grid.appendChild(ch); }
+  const leg=el('div','fclegend');
+  for(const [k,t] of [['new','not practised'],['again','missed last time'],['learning','learning'],['known','known (Good three times)']]){
+    const sp=el('span'); sp.append(el('span','fcdot '+k),t); leg.appendChild(sp);
+  }
+  fcBody.append(leg,grid); fcFocus();
+}
+
+function fcRenderBrowse(){
+  fcRound=null; fcHead(); $('#fcsetup').hidden=false;
+  fcBody.innerHTML='';
+  const list=el('div','fclist');
+  for(const c of fcPool(fcOpt.set)){
+    const box=el('div','fccard'); box.append(el('div','fcname',c.name));
+    if(c.aka) box.appendChild(el('div','fcaka',c.aka));
+    box.append(fcPic(c,c.name+': structure'),fcBack(c)); list.appendChild(box);
+  }
+  fcBody.appendChild(list); fcDialog.scrollTop=0; fcFocus();
+}
+
+function fcRenderCard(){
+  const r=fcRound, it=r.queue[0], c=it.card;
+  fcHead(); fcBody.innerHTML='';
+  const meta=el('div','fcmeta'); meta.append(el('span','','Card '+Math.min(r.done+1,r.total)+' of '+r.total));
+  const again=[...r.first.values()].filter(g=>g==='again').length;
+  if(again) meta.append(el('span','','· '+again+' missed so far'));
+  const bar=el('div','fcbar'), fill=el('i'); fill.style.width=(100*r.done/r.total)+'%'; bar.appendChild(fill);
+  fcBody.append(meta,bar);
+  const box=el('div','fccard');
+  if(it.side==='pic') box.append(el('div','fcprompt',fcDeck.prompt_pic||'Name this.'),fcPic(c,'Structure to name'));
+  else box.append(el('div','fcprompt',fcDeck.prompt_name||'Draw or describe it on paper, then show the answer.'),el('div','fcname',c.name));
+  if(!r.shown){
+    const b=el('button','primary','Show answer '); b.appendChild(fcKbd('Space')); b.onclick=fcReveal; box.appendChild(b);
+  }else{
+    if(it.side==='pic'){ box.appendChild(el('div','fcname',c.name)); if(c.aka) box.appendChild(el('div','fcaka',c.aka)); }
+    else{ if(c.aka) box.appendChild(el('div','fcaka',c.aka)); box.appendChild(fcPic(c,c.name+': structure')); }
+    box.appendChild(fcBack(c));
+    const g=el('div','fcgrade');
+    for(const [grade,label,hint,key] of [['again','Again','did not know it: comes back this round','1'],
+                                         ['hard','Hard','knew it with effort','2'],['good','Good','knew it','3']]){
+      const b=el('button',grade==='again'?'again':''); b.append(label+' ',fcKbd(key),el('small','',hint));
+      b.onclick=()=>fcGrade(grade); g.appendChild(b);
+    }
+    box.appendChild(g);
+  }
+  fcBody.appendChild(box); fcDialog.scrollTop=0; fcFocus();
+}
+
+function fcReveal(){ if(fcRound&&!fcRound.shown){ fcRound.shown=true; fcRenderCard(); } }
+
+function fcGrade(grade){
+  const r=fcRound; if(!r||!r.shown) return;
+  const it=r.queue.shift(), key=it.card.id+'/'+it.side;
+  if(!r.first.has(key)) r.first.set(key,grade);
+  api('/api/cards/grade',{deck:fcDeck.id,card:it.card.id,side:it.side,grade})
+    .then(res=>res.ok?res.json():null).then(j=>{ if(j&&j.stat) fcStats[fcDeck.id+'/'+key]=j.stat; }).catch(()=>{});
+  if(grade==='again') r.queue.splice(Math.min(3,r.queue.length),0,it);   // a few cards later, same direction
+  else r.done++;
+  r.shown=false;
+  if(r.queue.length) fcRenderCard(); else fcRenderDone();
+}
+
+function fcRenderDone(){
+  const r=fcRound, firsts=[...r.first.entries()];
+  const n=g=>firsts.filter(([,v])=>v===g).length;
+  fcHead(); fcBody.innerHTML='';
+  const box=el('div','fccard');
+  box.append(el('div','fcname','Round done'),
+    el('div','',r.total+' cards. First try: '+n('good')+' knew it, '+n('hard')+' with effort, '+n('again')+' did not know.'));
+  const weakKeys=new Set(firsts.filter(([,v])=>v!=='good').map(([k])=>k));
+  const weakItems=[]; const seen=new Set();
+  for(const [k] of firsts){ if(!weakKeys.has(k)||seen.has(k)) continue; seen.add(k);
+    const [id,side]=k.split('/'); const card=fcDeck.cards.find(c=>c.id===id); if(card) weakItems.push({card,side}); }
+  if(weakItems.length){
+    const grid=el('div','fcgrid');
+    for(const it of weakItems){ const ch=el('span','fcchip'); ch.append(el('span','fcdot '+(r.first.get(it.card.id+'/'+it.side)==='again'?'again':'learning')),it.card.name); grid.appendChild(ch); }
+    box.appendChild(grid);
+  }
+  const row=el('div','fcrow');
+  if(weakItems.length){ const b=el('button','primary','Practise these '+weakItems.length+' again'); b.onclick=()=>fcStart(fcShuffle(weakItems)); row.appendChild(b); }
+  const nb=el('button','','New round'); nb.onclick=fcRenderSetup;
+  const cb=el('button','','Close'); cb.onclick=fcClose;
+  row.append(nb,cb); box.appendChild(row);
+  fcRound=null; fcBody.appendChild(box); $('#fcsetup').hidden=true; fcFocus();
+}
+
+async function fcOpen(){
+  dictStop(false);
+  if(!fcWrap.contains(document.activeElement)) fcReturn=document.activeElement;
+  fcWrap.hidden=false; fcFocus();
+  if(fcRound){ fcRenderCard(); return; }   // a round left open goes on where it stopped
+  fcBody.innerHTML=''; fcBody.appendChild(el('div','hint','Loading the cards…'));
+  try{
+    const res=await api('/api/cards');
+    if(!res.ok) throw new Error(res.status===404?'restart':'HTTP '+res.status);
+    const j=await res.json(); fcDecks=(j.decks||[]).filter(d=>d&&d.id&&Array.isArray(d.cards)&&d.cards.length); fcStats=j.stats||{};
+  }catch(e){
+    fcBody.innerHTML='';
+    fcBody.appendChild(el('div','error',e.message==='restart'
+      ?'This server was started before flashcards existed. Close its window, start it again (start.command), then reload this page.'
+      :'The cards could not be loaded: '+(e.message||e)));
+    return;
+  }
+  if(!fcDecks.length){ fcBody.innerHTML=''; fcBody.appendChild(el('div','hint','No decks in study/app/cards yet.')); return; }
+  fcDeck=fcDecks.find(d=>d.id===fcOpt.deck)||fcDecks[0];
+  fcRenderSetup();
+}
+function fcClose(){
+  fcWrap.hidden=true;
+  if(fcReturn&&document.contains(fcReturn)&&fcReturn!==document.body) fcReturn.focus({preventScroll:true});
+}
+
+function fcKey(e){
+  if(e.key==='Escape'){ e.preventDefault(); fcClose(); return; }
+  if(!fcWrap.contains(e.target)&&e.key.length===1) e.preventDefault();   // never type into the chat box behind
+  if(!fcRound||e.metaKey||e.ctrlKey||e.altKey||e.isComposing) return;
+  if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter')) return;   // the focused button acts itself
+  if(!fcRound.shown&&(e.key===' '||e.key==='Enter')){ e.preventDefault(); fcReveal(); }
+  else if(fcRound.shown&&['1','2','3'].includes(e.key)){ e.preventDefault(); fcGrade(['again','hard','good'][+e.key-1]); }
+}
+
+$('#fcbtn').onclick=fcOpen;
+$('#fcclose').onclick=fcClose;
+$('#fcsetup').onclick=fcRenderSetup;
+fcWrap.addEventListener('click',e=>{ if(e.target===fcWrap) fcClose(); });
+
+// =============================== start ===============================
+async function loadState(){
+  let s;
+  try{ s=await (await api('/api/state')).json(); }
+  catch(e){ setStatus('The server is not answering. Is its window still open?'); return; }
+  messages=s.messages||[]; pace=s.pace||null; courseReady=!!s.ready; $('#fcbtn').hidden=!s.decks; renderChips();
+  showProgress(s.progress);
+  renderAll();
+  if(s.busy){            // a reply is still being written (for example after a page reload)
+    setBusy(true); setStatus(s.status||'The tutor is answering…');
+    if(s.partial){ logCol.appendChild(msgEl({role:'tutor',text:s.partial},messages.length)); toBottom(); }
+    setTimeout(loadState,1500);
+  }else{ setStatus(''); setBusy(false); buildComposer(); startClock(); }
+}
+loadState();
+loadSide();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# This repository is a semester folder template. Only the tutor kit is tracked.
+# Course folders (slides, textbooks, exercise sheets, past exams, study progress) stay
+# local: everything at the top level is ignored except the files listed below.
+/*
+!/.gitignore
+!/README.md
+!/CLAUDE.md
+!/_tutor/
+
+# Data the app keeps: the iPhone shortcut's key and the course opened last.
+/_tutor/app/data/
+
+# Python and macOS clutter
+__pycache__/
+*.pyc
+.DS_Store
