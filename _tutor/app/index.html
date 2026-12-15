@@ -8,11 +8,13 @@
 :root{
   --bg:#f6f5f1; --panel:#ffffff; --ink:#1d1d1f; --muted:#66676d; --line:#dcdad3;
   --accent:#1f5fbf; --accent-ink:#ffffff; --user:#e4ecfa; --warn:#955400; --danger:#b3261e; --code:#eeede7;
+  --ok:#2e7d46;
 }
 @media (prefers-color-scheme: dark){
   :root{
     --bg:#17181b; --panel:#202226; --ink:#ececee; --muted:#9d9ea5; --line:#363940;
     --accent:#86b4ff; --accent-ink:#0b1830; --user:#25354f; --warn:#e3ad52; --danger:#ff8a80; --code:#2a2d33;
+    --ok:#6fcf8f;
   }
 }
 *{box-sizing:border-box}
@@ -117,7 +119,14 @@ figure.drawing pre{white-space:pre-wrap;margin:4px 0 0;font-size:12px}
 #lightbox img{max-width:100%;max-height:calc(100vh - 90px);background:#fff;border-radius:8px}
 #lightbox figcaption{color:#fff;font-size:14px;text-align:center}
 
-footer{background:var(--panel);border-top:1px solid var(--line);padding:10px 20px 12px;max-height:62vh;overflow-y:auto}
+footer{background:var(--panel);padding:4px 20px 12px;max-height:min(var(--foot,45vh),85vh);overflow-y:auto}
+/* the grip above the answer area: drag it to make the area taller or shorter (remembered) */
+#grip{flex:none;height:12px;background:var(--panel);border-top:1px solid var(--line);cursor:row-resize;touch-action:none;
+  display:flex;align-items:center;justify-content:center}
+#grip::after{content:"";width:44px;height:4px;border-radius:2px;background:var(--line);transition:background .15s}
+#grip:hover::after,#grip:focus-visible::after,#grip.drag::after{background:var(--accent)}
+#grip:focus-visible{outline:none}
+body.resizing{cursor:row-resize;user-select:none;-webkit-user-select:none}
 .status{font-size:13.5px;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:8px}
 .status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--warn);animation:pulse 1s infinite}
 textarea{width:100%;resize:none;background:var(--bg);border:1px solid var(--line);border-radius:9px;
@@ -190,9 +199,18 @@ button.tool.on{background:var(--accent);border-color:var(--accent);color:var(--a
 /* side chats: a question about highlighted text, answered in a panel on the right */
 #askbtn{position:fixed;z-index:6;font-size:13.5px;padding:5px 12px;border-radius:999px;background:var(--accent);
   border-color:var(--accent);color:var(--accent-ink);font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.2)}
-#side{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);z-index:5;display:flex;flex-direction:column;
+#side{position:fixed;top:0;right:0;bottom:0;width:min(var(--side,420px),100%);z-index:5;display:flex;flex-direction:column;
   background:var(--panel);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.16)}
-@media (min-width:1100px){ body.sideopen{padding-right:420px} #side{box-shadow:none} }
+/* docked next to the chat on a wide window; the chat always keeps at least 480px */
+@media (min-width:1100px){ body.sideopen{padding-right:min(var(--side,420px),calc(100vw - 480px))}
+  #side{box-shadow:none;width:min(var(--side,420px),calc(100vw - 480px))} }
+/* the grip on the side chat's left edge: drag it to make the panel wider or narrower (remembered) */
+#sidegrip{position:absolute;top:0;bottom:0;left:-6px;width:12px;z-index:1;cursor:col-resize;touch-action:none;
+  display:flex;align-items:center;justify-content:center}
+#sidegrip::after{content:"";width:4px;height:44px;border-radius:2px;background:var(--line);transition:background .15s}
+#sidegrip:hover::after,#sidegrip:focus-visible::after,#sidegrip.drag::after{background:var(--accent)}
+#sidegrip:focus-visible{outline:none}
+body.resizing.cols{cursor:col-resize}
 .sidehead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
 #sidelog{flex:1;overflow-y:auto;padding:14px 16px 6px;font-size:15px}
 #sidelog .msg{margin-bottom:16px}
@@ -251,6 +269,84 @@ button.tool.on{background:var(--accent);border-color:var(--accent);color:var(--a
 .fclist .fccard{min-height:0}
 kbd{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid currentColor;border-radius:4px;padding:0 4px;opacity:.75}
 @media (max-width:560px){ .fcopts{grid-template-columns:1fr} .fccard{padding:14px 12px} .fcgrade button{min-width:0;flex:1} }
+
+/* multiple choice: the options are buttons in the answer box, and clickable in the tutor's latest message */
+.pq code,.mcbtn code{background:var(--code);border-radius:5px;padding:.05em .3em;font:.9em ui-monospace,SFMono-Regular,Menlo,monospace}
+.mcline{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.mcopts{display:flex;flex-wrap:wrap;gap:6px}
+.mcopts.stack{flex-direction:column;align-items:stretch;flex-basis:100%}
+button.mcbtn{display:flex;align-items:baseline;gap:8px;text-align:left;padding:5px 12px;font-size:14.5px;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+.mcopts.compact button.mcbtn{min-width:38px;justify-content:center;padding:4px 10px}
+.mcbtn .mcl{flex:none;font-weight:700;color:var(--accent)}
+.mcbtn .mct{min-width:0}
+button.mcbtn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.mcbtn.on .mcl{color:inherit}
+.mcbtn.on code{background:color-mix(in srgb,var(--accent-ink) 18%,transparent)}
+button.mcbtn:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 50%,transparent);outline-offset:1px}
+.mcwrap>textarea,.mcc>textarea{margin-top:6px}
+.mcc{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+.mcc>.pq{flex:1 1 240px;margin:0}
+.mcc>textarea{flex-basis:100%}
+button.link.subtle{color:var(--muted);font-size:12.5px}
+.md li.mcli{list-style:none;position:relative;margin:5px 0 5px -1.2em;padding:4px 12px 4px 34px;border:1px solid var(--line);
+  border-radius:10px;background:var(--panel);cursor:pointer;transition:background .12s,border-color .12s}
+.md li.mcli::before{content:"";position:absolute;left:11px;top:calc(4px + .775em - 7px);width:14px;height:14px;border-radius:50%;
+  border:2px solid var(--muted)}
+.md li.mcli.multi::before{border-radius:4px}
+.md li.mcli:hover{border-color:var(--accent)}
+.md li.mcli.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--panel))}
+.md li.mcli.on::before{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 3px var(--panel)}
+.md li.mcli.multi.on::before{box-shadow:none;content:"✓";color:var(--accent-ink);font-size:11px;font-weight:800;line-height:10px;text-align:center}
+
+/* graded answers: a ```grade block becomes a score line and one card per part, mistakes first */
+.grade{display:flex;flex-direction:column;gap:10px;margin:.8em 0}
+.gsum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.gscore{font-weight:700;font-size:1.08em}
+.gsub{color:var(--muted);font-size:14px}
+.gchips{display:flex;flex-wrap:wrap;gap:4px;flex-basis:100%;margin-top:2px}
+button.gchip{font-size:12.5px;line-height:1.3;padding:2px 9px;border-radius:999px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gchip.right{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.gchip.wrong{color:var(--panel);background:var(--danger);border-color:var(--danger)}
+.gchip.partial{color:var(--panel);background:var(--warn);border-color:var(--warn)}
+.gchip.blank{color:var(--muted)}
+.gcard{border:1px solid var(--line);border-left:5px solid var(--danger);border-radius:10px;padding:10px 14px 12px;background:var(--panel)}
+.gcard.right{border-left-color:var(--ok);padding:7px 14px 8px}
+.gcard.partial{border-left-color:var(--warn)}
+.gcard.blank{border-left-color:var(--muted)}
+.gcard.flash{animation:flash 1.8s ease-out}
+.ghead{display:flex;align-items:flex-start;gap:10px}
+.gmark{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:800;line-height:1;
+  color:var(--panel);background:var(--danger)}
+.gcard.right .gmark{width:22px;height:22px;font-size:13px;background:var(--ok)}
+.gcard.partial .gmark{background:var(--warn)}
+.gcard.blank .gmark{background:var(--muted)}
+.glabel{flex:none;font-weight:700;padding-top:2px}
+.gcard.right .glabel,.gcard.right .gq{padding-top:0}
+.gq{flex:1;min-width:0;padding-top:2px;font-weight:600}
+.gq p,.gval p,.gwhy p{margin:.25em 0}
+.gq>:first-child,.gval>div>:first-child,.gwhy>div:last-child>:first-child{margin-top:0}
+.gq>:last-child,.gval>div>:last-child,.gwhy>div:last-child>:last-child{margin-bottom:0}
+.gpts{flex:none;font-size:13px;color:var(--muted);padding-top:4px;font-variant-numeric:tabular-nums}
+.gbody{margin:9px 0 0 38px;display:flex;flex-direction:column;gap:6px}
+.gcard.right .gbody{margin:5px 0 0 32px}
+.grow{display:flex;gap:10px;align-items:baseline;border-radius:8px;padding:6px 10px}
+.grow.you{background:color-mix(in srgb,var(--danger) 9%,transparent)}
+.grow.you.ok,.grow.ans{background:color-mix(in srgb,var(--ok) 11%,transparent)}
+.gcard.partial .grow.you{background:color-mix(in srgb,var(--warn) 11%,transparent)}
+.gcard.right .grow{padding:3px 10px}
+.gtag{flex:none;width:8.8em;white-space:nowrap;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.gval{flex:1;min-width:0;display:flex;gap:8px;align-items:baseline}
+.gval>div{min-width:0;overflow-x:auto}
+.gl{flex:none;display:inline-grid;place-items:center;min-width:1.7em;height:1.6em;padding:0 .35em;border-radius:6px;font-weight:800;font-size:.95em;
+  color:var(--panel);background:var(--danger)}
+.gl.ok{background:var(--ok)} .gl.part{background:var(--warn)}
+.gwhy{padding:3px 2px 0}
+.gwh{font-size:13.5px;font-weight:700}
+.gwhy.not .gwh{color:var(--danger)} .gwhy.yes .gwh{color:var(--ok)} .gwhy.note .gwh{color:var(--muted)}
+.gright{border:1px solid var(--line);border-radius:10px;padding:2px 12px;background:var(--panel)}
+.gright>summary{cursor:pointer;font-weight:600;color:var(--ok);padding:6px 0}
+.glist{display:flex;flex-direction:column;gap:8px;padding:2px 0 12px}
+@media (max-width:560px){ .grow{flex-direction:column;gap:2px} .gtag{width:auto} .gbody,.gcard.right .gbody{margin-left:0} }
 </style>
 </head>
 <body>
@@ -270,8 +366,10 @@ kbd{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid cur
 </div></header>
 
 <main id="log"><div class="col" id="logcol"></div></main>
+<div id="grip" role="separator" aria-orientation="horizontal" aria-controls="answerarea" aria-label="Resize the answer area" tabindex="0"
+  title="Drag to make the answer area taller or shorter. Double-click resets it."></div>
 
-<footer><div class="col">
+<footer id="answerarea"><div class="col">
   <div class="nudge late" id="phonenote" hidden><span id="phonetext" role="status"></span><b class="clock" id="phonetime"></b></div>
   <div class="nudge late" id="pacenote" role="status" hidden><span id="pacetext"></span><button class="mini" id="pacedismiss">OK</button></div>
   <div class="nudge" id="nudge" role="status" hidden><span id="nudgetext"></span><button class="mini" id="snooze">Still working · +5 min</button></div>
@@ -340,6 +438,7 @@ kbd{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid cur
 <button id="askbtn" type="button" hidden>Ask about this</button>
 
 <aside id="side" hidden aria-labelledby="sidetitle">
+  <div id="sidegrip" role="separator" aria-orientation="vertical" aria-controls="side" aria-label="Resize the side chat" tabindex="0" title="Drag to make the side chat wider or narrower. Double-click resets it."></div>
   <div class="sidehead">
     <button class="link" id="sideback" hidden>← All side chats</button>
     <strong id="sidetitle">Side chats</strong>
@@ -437,9 +536,9 @@ function mdList(block){
     const line=block[k];
     // A fenced code block inside a list item: keep its lines as code, minus the fence's own indent.
     if(/^\s*```/.test(line)){
-      const cut=new RegExp('^[ \\t]{0,'+line.match(/^\s*/)[0].length+'}'), buf=[]; k++;
+      const cut=new RegExp('^[ \\t]{0,'+line.match(/^\s*/)[0].length+'}'), buf=[], info=fenceInfo(line); k++;
       while(k<block.length && !/^\s*```/.test(block[k])) buf.push(block[k++].replace(cut,''));
-      html+='<pre><code>'+esc(buf.join('\n'))+'</code></pre>'; continue;
+      html+=info==='grade'?gradeHTML(buf):'<pre><code>'+esc(buf.join('\n'))+'</code></pre>'; continue;
     }
     const m=line.match(LIST_LINE);
     if(!m){ if(line.trim()) html+='<br>'+mdInline(line.trim()); continue; }
@@ -471,9 +570,9 @@ function md(src){
     const l=lines[i];
     if(!l.trim()){ i++; continue; }
     if(isFence(l)){
-      const buf=[]; i++;
+      const buf=[], info=fenceInfo(l); i++;
       while(i<lines.length && !isFence(lines[i])) buf.push(lines[i++]);
-      i++; out+='<pre><code>'+esc(buf.join('\n'))+'</code></pre>'; continue;
+      i++; out+=info==='grade'?gradeHTML(buf):'<pre><code>'+esc(buf.join('\n'))+'</code></pre>'; continue;
     }
     if(isHead(l)){
       const m=l.match(/^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/), n=Math.min(m[1].length+1,5);
@@ -517,16 +616,132 @@ function md(src){
   return out;
 }
 
-// Sub-questions of the tutor's message: list lines that start with a label such as (a), (b2), (1a), (4).
-function detectParts(text){
-  const parts=[]; let fence=false;
-  for(const line of String(text).split('\n')){
-    if(/^\s*```/.test(line)){ fence=!fence; continue; }
-    if(fence) continue;
-    const m=line.match(/^\s*(?:[-*+]|\d+[.)])\s+(?:\*\*)?\((\d{0,2}[a-z]\d{0,2}|\d{1,2}|[ivx]{1,4})\)(?:\*\*)?[:.]?(?:\s+(.*))?$/);
-    if(m) parts.push({label:m[1], q:(m[2]||'').trim()});
+function fenceInfo(line){ return line.trim().replace(/^`+/,'').trim().toLowerCase(); }
+
+// ---------- graded answers: a ```grade block, one item per part (point 8 of TUTOR_NOTE in server.py) ----------
+// (2) wrong            <- the part's label and right, wrong or partial (points may follow: "partial 1/2")
+// Q: …  You: …  Answer: …  Why not: …  Why: …  Note: …   (a line without a name continues the one above)
+const GRADE_HEAD=/^\s*(?:[-*+]\s+)?(?:\*\*)?\(([^()\s]{1,8})\)(?:\*\*)?\s*[:.\-–—]?\s*(?:\*\*)?(right|correct|wrong|incorrect|partly right|partly correct|partially correct|partially right|partial|partly|half right|blank|missed|skipped|unanswered)\b(?:\*\*)?[.:]?\s*(.*)$/i;
+const GRADE_FIELD=/^\s*(?:[-*+]\s+)?(?:\*\*)?([A-Za-z][A-Za-z' ]{0,30}?)\s*(?:\*\*)?:(?:\*\*)?\s?(.*)$/;
+// A multiple-choice answer: the letter(s), then " · " and the option's text (or nothing, or `code`).
+const GRADE_LETTERS=/^\s*(?:\*\*)?\(?([A-H](?:\s*(?:,|and|&|\+)\s*[A-H])*)\)?(?:\*\*)?(?:\s*[·—–]\s*|\s+(?=`)|\s*$)([\s\S]*)$/;
+const GRADE_SYM={right:'✓',wrong:'✕',partial:'½',blank:'–'};
+const GRADE_NAME={right:'Right',wrong:'Wrong',partial:'Partly right',blank:'Not answered'};
+
+function gradeMark(w){
+  w=w.toLowerCase();
+  return /^(right|correct)$/.test(w)?'right':/^(wrong|incorrect)$/.test(w)?'wrong':/^(blank|missed|skipped|unanswered)$/.test(w)?'blank':'partial';
+}
+function gradeKey(k){
+  k=k.trim().toLowerCase();
+  if(/^(q|question)$/.test(k)) return 'q';
+  if(/^(you|yours|your answer|you wrote|you said|you picked|you chose)$/.test(k)) return 'you';
+  if(/^(answer|correct|correct answer|right answer|model answer|solution)$/.test(k)) return 'answer';
+  if(/^why\b.*\b(not|wrong|incorrect)\b/.test(k) || /^(wrong because|missing|what was missing|mistake)$/.test(k)) return 'whyNot';
+  if(/^why\b/.test(k) || /^(right because|because|explanation)$/.test(k)) return 'why';
+  if(/^(note|tip|remember|watch out)$/.test(k)) return 'note';
+  return '';
+}
+function parseGrade(lines){
+  const items=[], intro=[]; let cur=null, field='q';
+  for(const raw of lines){
+    const h=raw.match(GRADE_HEAD);
+    if(h){
+      const rest=h[3].replace(/\*\*\s*$/,'').trim();
+      cur={label:h[1],mark:gradeMark(h[2]),pts:'',q:'',you:'',answer:'',whyNot:'',why:'',note:''};
+      if(/^[(\[]?[\d.,½]+\s*(?:\/|of|out of)\s*[\d.,]+/i.test(rest)) cur.pts=rest.replace(/^[(\[]|[)\]]$/g,'');
+      else cur.q=rest;
+      field='q'; items.push(cur); continue;
+    }
+    const f=raw.match(GRADE_FIELD), key=f?gradeKey(f[1]):'';
+    if(cur && key){ field=key; cur[key]=(cur[key]?cur[key]+'\n':'')+f[2]; }
+    else if(cur) cur[field]=(cur[field]?cur[field]+'\n':'')+raw;
+    else intro.push(raw);
   }
-  return parts;
+  return {intro:intro.join('\n').trim(), items};
+}
+function gradeChoice(s){
+  const m=String(s||'').match(GRADE_LETTERS);
+  return m?{letters:m[1].match(/[A-H]/g),rest:m[2].trim()}:null;
+}
+function gradeValue(s,cls){
+  const c=gradeChoice(s);
+  if(!c) return '<div class="gval"><div>'+md(s)+'</div></div>';
+  return '<div class="gval"><span class="gl '+cls+'">'+c.letters.join(', ')+'</span>'+(c.rest?'<div>'+md(c.rest)+'</div>':'')+'</div>';
+}
+function gradeCard(it){
+  const you=gradeChoice(it.you), ans=gradeChoice(it.answer), right=it.mark==='right';
+  const L=c=>c.letters.join(', '), is=c=>c.letters.length>1?' are ':' is ';
+  const okc=ans||(right?you:null);
+  const whyNot=it.mark==='partial'?(you?'Why '+L(you)+is(you)+'not fully right':'What was missing'):you?'Why '+L(you)+is(you)+'wrong':'What is wrong in your answer';
+  const why=okc?'Why '+L(okc)+is(okc)+'right':right?'Why it is right':'Why this is right';
+  let h='<div class="gcard '+it.mark+'" data-gl="'+esc(it.label)+'"><div class="ghead">'+
+    '<span class="gmark" role="img" aria-label="'+GRADE_NAME[it.mark]+'" title="'+GRADE_NAME[it.mark]+'">'+GRADE_SYM[it.mark]+'</span>'+
+    '<span class="glabel">('+esc(it.label)+')</span><div class="gq">'+md(it.q)+'</div>'+
+    (it.pts?'<span class="gpts">'+esc(it.pts)+'</span>':'')+'</div>';
+  const rows=[];
+  if(it.you.trim()) rows.push('<div class="grow you'+(right?' ok':'')+'"><span class="gtag">Your answer</span>'+gradeValue(it.you,right?'ok':it.mark==='partial'?'part':'')+'</div>');
+  if(it.answer.trim()) rows.push('<div class="grow ans"><span class="gtag">'+'Correct'+'</span>'+gradeValue(it.answer,'ok')+'</div>');
+  if(it.whyNot.trim()) rows.push('<div class="gwhy not"><div class="gwh"><span aria-hidden="true">✕</span> '+esc(whyNot)+'</div><div>'+md(it.whyNot)+'</div></div>');
+  if(it.why.trim()) rows.push('<div class="gwhy yes"><div class="gwh"><span aria-hidden="true">✓</span> '+esc(why)+'</div><div>'+md(it.why)+'</div></div>');
+  if(it.note.trim()) rows.push('<div class="gwhy note"><div class="gwh">Note</div><div>'+md(it.note)+'</div></div>');
+  return h+(rows.length?'<div class="gbody">'+rows.join('')+'</div>':'')+'</div>';
+}
+// The block as HTML: the score and a chip per part (click one to go to its card), the cards of the
+// parts that were not right, then the right ones folded away (shown open when all are right).
+function gradeHTML(lines){
+  const {intro,items}=parseGrade(lines);
+  if(!items.length) return intro?md(intro):'';
+  const n={right:0,wrong:0,partial:0,blank:0}; for(const it of items) n[it.mark]++;
+  let h='<div class="grade">';
+  if(items.length>1){
+    const more=[]; if(n.partial) more.push(n.partial+' partly right'); if(n.wrong) more.push(n.wrong+' wrong'); if(n.blank) more.push(n.blank+' not answered');
+    h+='<div class="gsum"><span class="gscore">'+n.right+' of '+items.length+' right</span>'+(more.length?'<span class="gsub">'+more.join(' · ')+'</span>':'')+
+      '<span class="gchips">'+items.map(it=>'<button type="button" class="gchip '+it.mark+'" data-gl="'+esc(it.label)+'" title="'+GRADE_NAME[it.mark]+': go to ('+esc(it.label)+')">'+
+      GRADE_SYM[it.mark]+' '+esc(it.label)+'</button>').join('')+'</span></div>';
+  }
+  if(intro) h+=md(intro);
+  const bad=items.filter(it=>it.mark!=='right'), good=items.filter(it=>it.mark==='right');
+  h+=bad.map(gradeCard).join('');
+  if(good.length) h+=bad.length
+    ?'<details class="gright"><summary>✓ '+good.length+' right answer'+(good.length>1?'s':'')+'</summary><div class="glist">'+good.map(gradeCard).join('')+'</div></details>'
+    :good.map(gradeCard).join('');
+  return h+'</div>';
+}
+
+// Sub-questions of the tutor's message: list lines that start with a label such as (a), (b2), (1a), (4).
+// A part is multiple choice when nested list lines under it start with A, B, C … in order (point 7 of
+// TUTOR_NOTE), or, failing that, when its own line ends in "A … · B … · C …".
+const PART_LINE=/^(\s*)(?:[-*+]|\d+[.)])\s+(?:\*\*)?\((\d{0,2}[a-z]\d{0,2}|\d{1,2}|[ivx]{1,4})\)(?:\*\*)?[:.]?(?:\s+(.*))?$/;
+const OPT_LINE=/^\s*(?:[-*+]|\d+[.)])\s+(?:\*\*)?\(?([A-H])(?:[.):]|\*\*)*(?:\s+(.*))?$/;
+const MULTI_HINT=/all that apply|select all|choose all|tick all|pick all|mark all|one or more|more than one|(?:select|choose|pick|tick) (?:two|three|2|3)\b/i;
+
+function optionList(opts){
+  return opts.length>=2 && opts.every((o,k)=>o.letter===String.fromCharCode(65+k)) ? opts : null;
+}
+function inlineOptions(q){
+  const segs=q.split(/\s+·\s+/); if(segs.length<2) return null;
+  const m=segs[0].match(/^(.*\S)\s+\(?A[.):]?\s+(\S.*)$/); if(!m) return null;
+  const opts=[{letter:'A',text:m[2].trim()}];
+  for(const s of segs.slice(1)){ const o=s.match(/^\(?([B-H])[.):]?\s+(\S.*)$/); if(!o) return null; opts.push({letter:o[1],text:o[2].trim()}); }
+  return optionList(opts)?{q:m[1].trim(),opts}:null;
+}
+function detectParts(text){
+  const found=[]; let fence=false, cur=null;
+  for(const line of String(text).split('\n')){
+    const indent=line.match(/^\s*/)[0].replace(/\t/g,'    ').length;
+    if(/^\s*```/.test(line)){ fence=!fence; if(cur && indent<=cur.indent) cur=null; continue; }
+    if(fence || !line.trim()) continue;
+    const m=line.match(PART_LINE);
+    if(m){ cur={label:m[2], q:(m[3]||'').trim(), indent:m[1].replace(/\t/g,'    ').length, opts:[]}; found.push(cur); continue; }
+    if(cur && indent>cur.indent){ const o=line.match(OPT_LINE); if(o) cur.opts.push({letter:o[1],text:(o[2]||'').trim()}); continue; }
+    cur=null;
+  }
+  return found.map(p=>{
+    let q=p.q, opts=optionList(p.opts);
+    if(!opts){ const il=inlineOptions(q); if(il){ q=il.q; opts=il.opts; } }
+    return opts?{label:p.label,q,opts,multi:MULTI_HINT.test(q)}:{label:p.label,q};
+  });
 }
 
 // ---------- session progress: the tutor ends each message with <!--progress {...}--> ----------
@@ -829,6 +1044,8 @@ function msgEl(m,i){
 function welcomeText(){
   if(!COURSE_INFO) return '**No course folders found.** Make one folder per course in the semester folder, put its files in it, then reload this page.';
   const tips='- When a question has parts, you get one answer box per part.\n'+
+    '- Multiple choice: click an option, in the question or in its answer box (or press its letter). In the one box, a click writes "(7b) B" for you. Marked answers come back as cards, mistakes first.\n'+
+    '- Drag the bar above the answer area to make it taller or shorter, and the left edge of a side chat to make it wider or narrower. Double-click either one to reset it.\n'+
     '- Slides and pages the tutor teaches from are shown in the chat. Click one to see it larger.\n'+
     '- Use **Draw** for structures, diagrams and other drawings. The tutor receives the picture.\n'+
     '- Drew it on paper? Click **Photo**, scan the code with your iPhone, and take the picture. It is attached to your answer.\n'+
@@ -951,39 +1168,220 @@ function grow(t){ t.style.height='auto'; t.style.height=Math.min(t.scrollHeight+
 function lastTutorText(){ const m=messages[messages.length-1]; return m&&m.role==='tutor'?m.text:''; }
 
 function buildComposer(){
-  parts=detectParts(lastTutorText()); partMode=true;
+  parts=detectParts(lastTutorText()); partMode=true; mcPick.clear();
   $('#single').value=''; grow($('#single')); dictUsed.clear();
   renderComposer(); renderAttachments();
 }
 
-function renderComposer(){
+// init: the starting text of the parts' boxes, by label (when coming back from the one box).
+function renderComposer(init){
   const box=$('#parts'), byPart=parts.length>0&&partMode, stick=nearBottom();
   const focusFree=!busy && !sideEl.contains(document.activeElement);   // never pull the student out of a side chat
   box.hidden=!byPart; $('#single').hidden=byPart; $('#chips').hidden=messages.length>0;
   const tg=$('#toggle'); tg.hidden=!parts.length; tg.textContent=byPart?'Use one box instead':'Answer part by part';
   box.innerHTML='';
+  const inChat=mcMark();   // the parts whose options are clickable in the tutor's message
   if(byPart){
     parts.forEach((p,i)=>{
       const row=el('div','part'), bodyEl=el('div'), q=el('div','pq'), pin=el('div','pin'), ta=el('textarea');
+      row.dataset.pi=i;
       q.innerHTML=mdInline(p.q);
       ta.rows=1; ta.dataset.i=i; ta.placeholder='Your answer to ('+p.label+')'; ta.setAttribute('aria-label','Answer to part '+p.label);
+      ta.value=(init&&init.get(p.label))||'';
       const idk=el('button','mini',"I don't know"); idk.type='button';
       idk.onclick=()=>{ ta.value="I don't know"; updateHint(); focusNext(i); };
-      const dr=el('button','mini','Draw'); dr.type='button'; dr.onclick=()=>openPad(p.label);
-      const ph=el('button','mini','Photo'); ph.type='button'; ph.onclick=()=>openCam(p.label); ph.title='Photograph your paper with your phone';
-      pin.append(ta,idk,dr,ph); bodyEl.append(q,pin); row.append(el('div','plabel','('+p.label+')'),bodyEl); box.appendChild(row);
+      if(p.opts){ const compact=inChat.has(p.label); if(compact) bodyEl.className='mcc'; bodyEl.append(q,...mcControls(p,i,compact,ta,idk)); }
+      else{
+        const dr=el('button','mini','Draw'); dr.type='button'; dr.onclick=()=>openPad(p.label);
+        const ph=el('button','mini','Photo'); ph.type='button'; ph.onclick=()=>openCam(p.label); ph.title='Photograph your paper with your phone';
+        pin.append(ta,idk,dr,ph); bodyEl.append(q,pin);
+      }
+      row.append(el('div','plabel','('+p.label+')'),bodyEl); box.appendChild(row);
     });
     const row=el('div','part'), note=el('textarea'); note.id='note'; note.rows=1;
     note.placeholder='Optional: a question or comment for the tutor';
     row.append(el('div','plabel','Note'),note); box.appendChild(row);
-    const first=box.querySelector('textarea'); if(first && focusFree) first.focus();
+    for(const t of box.querySelectorAll('textarea')) if(t.value) grow(t);
+    const first=box.querySelector('button.mcbtn, textarea:not([hidden])');   // an option button is not focused: its ring looks like a choice
+    if(first && first.tagName==='TEXTAREA' && focusFree) first.focus();
   }else if(focusFree) $('#single').focus();
-  updateHint();
+  mcSync(); updateHint();
   if(stick) requestAnimationFrame(toBottom);   // the composer changed height: keep the last message in view
 }
 
-function partValues(){ return [...document.querySelectorAll('#parts textarea[data-i]')].map(t=>t.value.trim()); }
-function focusNext(i){ const all=[...document.querySelectorAll('#parts textarea')]; (all[i+1]||$('#send')).focus(); }
+// A part's answer: the letters picked (multiple choice) and what is typed in its box, "B — reason".
+function partValues(){
+  return parts.map((p,i)=>{
+    const ta=document.querySelector('#parts textarea[data-i="'+i+'"]'), t=ta?ta.value.trim():'';
+    const pick=(mcPick.get(p.label)||[]).join(', ');
+    return pick&&t?pick+' — '+t:(pick||t);
+  });
+}
+// The next part's first control (its picked option, its first option or its box), then the note.
+function focusNext(i){
+  const row=document.querySelector('#parts .part[data-pi="'+(i+1)+'"]');
+  const t=row&&(row.querySelector('button.mcbtn.on')||row.querySelector('button.mcbtn')||row.querySelector('textarea:not([hidden])'));
+  (t||$('#note')||$('#send')).focus();
+}
+
+// ---------- multiple choice: the options of a part are buttons (point 7 of TUTOR_NOTE in server.py) ----------
+// They are buttons in the part's row and, in the tutor's latest message, the option lines themselves can be
+// clicked; both show the same choice. One option per part, or several when the question says "all that apply".
+const mcPick=new Map();   // part label -> the letters picked, A…H in order
+// The question asks for more than the letter: "…, and why?", "…, and what does it print?" (not "Why …?",
+// whose options are the reasons).
+const REASON_HINT=/\band\s+(?:why|what|which|how|give|name|write)\b|,\s*why\b|\bexplain|\bjustify|\breason\b/i;
+
+// The nodes that follow the question in the part's row. compact: the options can be clicked in the chat,
+// so the row only has their letters.
+function mcControls(p,i,compact,ta,idk){
+  const wrap=el('div','mcwrap'), line=el('div','mcline');
+  const group=el('div','mcopts'+(compact?' compact':p.opts.some(o=>o.text.length>28)?' stack':'')+(p.multi?' multi':''));
+  group.setAttribute('role','group'); group.setAttribute('aria-label','Options for part '+p.label+(p.multi?', several can be right':''));
+  for(const o of p.opts){
+    const b=el('button','mcbtn'); b.type='button'; b.dataset.part=p.label; b.dataset.letter=o.letter; b.dataset.i=i;
+    b.innerHTML='<b class="mcl">'+o.letter+'</b>'+(compact?'':'<span class="mct">'+mdInline(o.text)+'</span>');
+    if(compact){ b.title=o.letter+': '+o.text.replace(/`/g,''); b.setAttribute('aria-label',b.title); }
+    b.onclick=()=>mcToggle(p.label,o.letter);
+    group.appendChild(b);
+  }
+  // The box is for a reason or comment: shown when the question asks why, else one click away.
+  ta.placeholder=REASON_HINT.test(p.q)?'The rest of your answer':'Reason or comment (optional)';
+  ta.hidden=!REASON_HINT.test(p.q) && !ta.value;
+  const why=el('button','link subtle','Add a reason'); why.type='button'; why.hidden=!ta.hidden;
+  why.onclick=()=>{ ta.hidden=false; why.hidden=true; ta.focus(); };
+  idk.onclick=()=>{ mcPick.delete(p.label); ta.value="I don't know"; ta.hidden=false; why.hidden=true; grow(ta); mcSync(); updateHint(); focusNext(i); };
+  if(compact){ line.append(group,idk,why); return [line,ta]; }   // the question, letters and buttons share a line
+  line.append(idk,why); line.style.marginTop='6px'; wrap.append(group,line,ta);
+  return [wrap];
+}
+
+// only: pick this option (keyboard) instead of switching it on or off (click).
+function mcToggle(label,letter,only){
+  const i=parts.findIndex(x=>x.label===label), p=parts[i];
+  if(!p || !p.opts) return;
+  let s=mcPick.get(label)||[];
+  if(p.multi) s=s.includes(letter)?(only?s:s.filter(x=>x!==letter)):[...s,letter];
+  else s=s.includes(letter)&&!only?[]:[letter];
+  s=[...s].sort();
+  if(!partMode){ singleSetPick(p,s); return; }
+  if(s.length) mcPick.set(label,s); else mcPick.delete(label);
+  const ta=document.querySelector('#parts textarea[data-i="'+i+'"]');
+  if(s.length && ta && /^i don.?t know$/i.test(ta.value.trim())){ ta.value=''; grow(ta); }
+  mcSync(); updateHint();
+}
+
+function mcSync(){
+  for(const b of document.querySelectorAll('#parts button.mcbtn, #logcol li.mcli')){
+    const on=(mcPick.get(b.dataset.part)||[]).includes(b.dataset.letter);
+    b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on));
+  }
+}
+
+// ---- the one box: a click writes "(7b) B" into it, and what is typed there shows as picked ----
+// A line answers a part when it starts with its label: "(7b) …", "7b) …", "7b. …" or "7b: …".
+const LABELLED=/^\s*(?:\(([^()\s]{1,8})\)|(\d{1,2}[a-z]?\d{0,2}|[a-z]\d{0,2}|[ivx]{1,4})[.:)])\s*(.*)$/;
+// A multiple-choice answer: letters, then a reason after " — ", ":", "-" or a space.
+const MC_TEXT=/^([A-H](?:\s*(?:,|and|&)\s*[A-H])*)(?:\s*[—–:-]\s*|\s+|$)(.*)$/;
+function lineLabel(line){ const m=String(line).match(LABELLED); return m?{label:m[1]||m[2],rest:m[3]}:null; }
+function mcLetters(p,rest){
+  const c=String(rest).trim().match(MC_TEXT); if(!c) return null;
+  const ls=[...new Set(c[1].match(/[A-H]/g))].filter(L=>p.opts.some(o=>o.letter===L)).sort();
+  return ls.length?{letters:ls,rest:c[2].trim()}:null;
+}
+function singleSetPick(p,letters){
+  const box=$('#single'), lines=box.value.split('\n');
+  const k=lines.findIndex(l=>{ const x=lineLabel(l); return x&&x.label===p.label; });
+  let reason='';
+  if(k>=0){
+    const rest=lineLabel(lines[k]).rest, c=mcLetters(p,rest);
+    reason=(c?c.rest:rest).trim(); if(/^i don.?t know$/i.test(reason)) reason='';
+  }
+  const val=letters.join(', ')+(reason?(letters.length?' — ':'')+reason:'');
+  if(k>=0){ if(val) lines[k]='('+p.label+') '+val; else lines.splice(k,1); }
+  else if(val){   // before the first line of a later part, else after the last line with text
+    const order=parts.indexOf(p);
+    let at=lines.findIndex(l=>{ const x=lineLabel(l); return x && parts.findIndex(q=>q.label===x.label)>order; });
+    if(at<0){ at=lines.length; while(at>0 && !lines[at-1].trim()) at--; }
+    lines.splice(at,0,'('+p.label+') '+val);
+  }
+  box.value=lines.join('\n').replace(/\s+$/,''); grow(box);
+  mcFromText();
+}
+// In the one box the text decides what is picked; in part mode the buttons do.
+function mcFromText(){
+  if(partMode) return;
+  mcPick.clear();
+  for(const line of $('#single').value.split('\n')){
+    const x=lineLabel(line), p=x&&parts.find(q=>q.label===x.label&&q.opts), c=p&&mcLetters(p,x.rest);
+    if(c && !mcPick.has(p.label)) mcPick.set(p.label,c.letters);
+  }
+  mcSync();
+}
+// The one box's text split by part: the first line for each part, and the other lines.
+function splitByPart(text){
+  const vals=new Map(), rest=[];
+  for(const line of String(text).split('\n')){
+    const x=lineLabel(line), p=x&&parts.find(q=>q.label===x.label);
+    if(p && !vals.has(p.label)) vals.set(p.label,x.rest.trim()); else rest.push(line);
+  }
+  return {vals,rest:rest.join('\n').trim()};
+}
+
+// The text of a list item without its nested lists and code.
+function ownText(li){
+  let t='';
+  for(const n of li.childNodes){ if(n.nodeType===1 && /^(UL|OL|PRE)$/.test(n.tagName)) break; t+=n.textContent; }
+  return t.trim();
+}
+// Make the option lines of the tutor's latest message clickable; returns the labels of the parts done.
+function mcMark(){
+  for(const x of logCol.querySelectorAll('.mclive')) x.classList.remove('mclive');
+  for(const li of logCol.querySelectorAll('li.mcli')){
+    li.classList.remove('mcli','on','multi');
+    for(const a of ['role','aria-pressed','title','data-part','data-letter']) li.removeAttribute(a);
+  }
+  const done=new Set(), mc=parts.filter(p=>p.opts);
+  const node=mc.length?logCol.querySelector('.msg.tutor[data-i="'+(messages.length-1)+'"]'):null;
+  if(!node) return done;
+  for(const li of node.querySelectorAll('.md li')){
+    const m=ownText(li).match(/^\(([^()\s]+)\)/), p=m&&mc.find(x=>x.label===m[1]);
+    const list=p&&[...li.children].find(c=>c.tagName==='UL'||c.tagName==='OL');
+    if(!list) continue;
+    for(const opt of list.children){
+      const o=ownText(opt).match(/^\(?([A-H])(?:[.):]|\s|$)/);
+      if(!o || !p.opts.some(x=>x.letter===o[1])) continue;
+      opt.classList.add('mcli'); if(p.multi) opt.classList.add('multi');
+      opt.dataset.part=p.label; opt.dataset.letter=o[1];
+      opt.setAttribute('role','button'); opt.title='Choose '+o[1]+' for ('+p.label+')';
+      done.add(p.label);
+    }
+  }
+  if(done.size) node.classList.add('mclive');
+  return done;
+}
+
+// Keys on an option button: its letter picks (and moves on), Enter picks this one and moves on,
+// the arrow keys move between the options, ⌘Enter sends.
+function mcKey(e){
+  if(e.altKey || e.isComposing) return;
+  if(e.key==='Enter' && (e.metaKey||e.ctrlKey)){ e.preventDefault(); doSend(); return; }
+  if(e.metaKey || e.ctrlKey) return;
+  const b=e.target, i=+b.dataset.i, p=parts[i]; if(!p || !p.opts) return;
+  const btns=[...b.parentNode.querySelectorAll('button.mcbtn')];
+  if(/^[a-h]$/i.test(e.key)){
+    const L=e.key.toUpperCase(), to=btns.find(x=>x.dataset.letter===L); if(!to) return;
+    e.preventDefault();
+    if(p.multi){ mcToggle(p.label,L); to.focus(); } else{ mcToggle(p.label,L,true); focusNext(i); }
+  }else if(e.key==='Enter'){
+    e.preventDefault();
+    if(!p.multi) mcToggle(p.label,b.dataset.letter,true);
+    focusNext(i);
+  }else if(/^Arrow(Up|Down|Left|Right)$/.test(e.key)){
+    e.preventDefault();
+    const d=/Down|Right/.test(e.key)?1:-1; btns[(btns.indexOf(b)+d+btns.length)%btns.length].focus();
+  }
+}
 
 function collect(){
   if(!(parts.length&&partMode)) return $('#single').value.trim();
@@ -999,7 +1397,7 @@ function updateHint(){
   if(!(parts.length&&partMode)) return;
   const vals=partValues(); if(!vals.some(v=>v) && !attachments.length) return;
   const blank=parts.filter((p,i)=>!vals[i] && !attachments.some(a=>a.part===p.label)).map(p=>'('+p.label+')');
-  if(blank.length){ h.textContent=blank.join(' ')+(blank.length>1?' are':' is')+' still empty'; h.className='hint warn'; }
+  if(blank.length){ h.textContent=blank.length>4?blank.length+' parts are still empty':blank.join(' ')+(blank.length>1?' are':' is')+' still empty'; h.className='hint warn'; }
 }
 
 // A picture attached to an answer: from the drawing pad, the phone camera page, or pasted/dropped.
@@ -1033,7 +1431,7 @@ function doSend(){
   const text=collect(), drawings=attachments.slice(), dictated=dictatedBoxes();
   if(!text && !drawings.length){ ($('#parts').hidden?$('#single'):$('#parts textarea')).focus(); return; }
   attachments=[]; renderAttachments(); $('#single').value=''; grow($('#single'));
-  parts=[]; renderComposer(); dictUsed.clear(); $('#notice').hidden=true;
+  parts=[]; mcPick.clear(); renderComposer(); dictUsed.clear(); $('#notice').hidden=true;
   sendMessage(text,drawings,dictated);
 }
 
@@ -1043,8 +1441,20 @@ $('#cambtn').onclick=()=>openCam('');
 $('#stop').onclick=()=>api('/api/stop',{});
 $('#toggle').onclick=()=>{
   const spoken=dictUsed.size>0; dictStop(true); dictUsed.clear();
-  if(partMode){ const v=partValues(), n=$('#note').value.trim(); const t=parts.map((p,i)=>v[i]?'('+p.label+') '+v[i]:'').filter(Boolean).concat(n?[n]:[]).join('\n'); partMode=false; renderComposer(); $('#single').value=t; grow($('#single')); }
-  else{ const t=$('#single').value.trim(); partMode=true; renderComposer(); if(t){ $('#note').value=t; grow($('#note')); } }
+  if(partMode){
+    const v=partValues(), n=$('#note').value.trim();
+    const t=parts.map((p,i)=>v[i]?'('+p.label+') '+v[i]:'').filter(Boolean).concat(n?[n]:[]).join('\n');
+    partMode=false; renderComposer(); $('#single').value=t; grow($('#single')); mcFromText();
+  }else{   // each "(label) …" line goes back into its part (letters into the picks), the rest into the note
+    const {vals,rest}=splitByPart($('#single').value);
+    partMode=true; mcPick.clear();
+    for(const p of parts){
+      const c=p.opts&&vals.has(p.label)?mcLetters(p,vals.get(p.label)):null;
+      if(c){ mcPick.set(p.label,c.letters); vals.set(p.label,c.rest); }
+    }
+    renderComposer(vals);
+    if(rest){ $('#note').value=rest; grow($('#note')); }
+  }
   if(spoken) dictUsed.add(partMode?'note':'single');   // the dictated text moved into this box
   renderAttachments(); updateHint();
 };
@@ -1069,7 +1479,7 @@ function renderChips(){
 
 // ---------- course menu: each course has its own chat, so switching loads that course's page ----------
 function unsentText(){
-  return [...document.querySelectorAll('#parts textarea, #single')].some(t=>t.value.trim())||attachments.length>0;
+  return [...document.querySelectorAll('#parts textarea, #single')].some(t=>t.value.trim())||attachments.length>0||mcPick.size>0;
 }
 (function courseMenu(){
   const sel=$('#course');
@@ -1082,7 +1492,52 @@ function unsentText(){
     const u=new URL(location.href); u.searchParams.set('c',sel.value); location.assign(u.toString());
   };
 })();
-document.addEventListener('input',e=>{ if(e.target.tagName==='TEXTAREA'){ grow(e.target); updateHint(); } });
+document.addEventListener('input',e=>{ if(e.target.tagName==='TEXTAREA'){ grow(e.target); updateHint(); if(e.target.id==='single') mcFromText(); } });
+
+// ---------- the grip above the answer area sets how tall the area may grow (remembered) ----------
+const FOOT_MIN=90;
+function setFoot(px,save){
+  if(px===null){
+    document.documentElement.style.removeProperty('--foot');
+    try{ localStorage.removeItem('tutorFootPx'); }catch(e){}
+    return;
+  }
+  px=Math.round(clamp(px,FOOT_MIN,innerHeight*0.85));
+  document.documentElement.style.setProperty('--foot',px+'px');
+  if(save) try{ localStorage.setItem('tutorFootPx',String(px)); }catch(e){}
+}
+try{ const v=parseFloat(localStorage.getItem('tutorFootPx')); if(v>0) document.documentElement.style.setProperty('--foot',Math.max(FOOT_MIN,v)+'px'); }catch(e){}
+(function footGrip(){
+  // While the answer area fits on screen, dragging up shows nothing new, so it leaves the limit alone;
+  // dragging down (or up while the area scrolls) sets the limit to where the grip is.
+  const grip=$('#grip'), foot=$('#answerarea');
+  const cap=()=>parseFloat(getComputedStyle(foot).maxHeight)||innerHeight*0.45;
+  grip.addEventListener('pointerdown',e=>{
+    if(e.button!==0) return;
+    e.preventDefault(); try{ grip.setPointerCapture(e.pointerId); }catch(_){}
+    const y0=e.clientY, h0=foot.getBoundingClientRect().height, scrolls=foot.scrollHeight>foot.clientHeight+1, stick=nearBottom();
+    let last=null;
+    grip.classList.add('drag'); document.body.classList.add('resizing');
+    const move=ev=>{
+      const px=h0+(y0-ev.clientY);
+      if(!scrolls && px>=h0){ if(last!==null){ last=null; setFoot(cap0,false); } return; }
+      last=px; setFoot(px,false); if(stick) toBottom();
+    };
+    const cap0=cap();
+    const up=()=>{
+      grip.removeEventListener('pointermove',move); grip.removeEventListener('pointerup',up); grip.removeEventListener('pointercancel',up);
+      grip.classList.remove('drag'); document.body.classList.remove('resizing');
+      if(last!==null) setFoot(last,true);
+    };
+    grip.addEventListener('pointermove',move); grip.addEventListener('pointerup',up); grip.addEventListener('pointercancel',up);
+  });
+  grip.addEventListener('dblclick',()=>{ setFoot(null); });
+  grip.addEventListener('keydown',e=>{
+    if(e.key!=='ArrowUp' && e.key!=='ArrowDown') return;
+    e.preventDefault();
+    setFoot(e.key==='ArrowUp'?cap()+40:Math.min(cap(),foot.getBoundingClientRect().height)-40,true);
+  });
+})();
 
 // ---------- slide pictures: enlarge, keep the chat at the bottom, explain a missing one ----------
 let stuck=true;   // was the chat scrolled to the bottom before the last picture arrived?
@@ -1100,6 +1555,21 @@ logCol.addEventListener('click',e=>{
 });
 $('#sidelog').addEventListener('click',enlargeSlide);
 $('#lightbox').onclick=()=>{ $('#lightbox').hidden=true; };
+// A click on an option line of the tutor's latest message picks it, unless text is being selected there.
+logCol.addEventListener('click',e=>{
+  const li=e.target.closest && e.target.closest('li.mcli'); if(!li || busy || e.target.closest('a,img')) return;
+  const sel=window.getSelection(); if(sel && !sel.isCollapsed && String(sel).trim()) return;
+  mcToggle(li.dataset.part,li.dataset.letter);
+});
+// A chip in a grade block's score line goes to that part's card (opening the folded right answers).
+document.addEventListener('click',e=>{
+  const c=e.target.closest && e.target.closest('.gchip'); if(!c) return;
+  const g=c.closest('.grade'), card=g&&[...g.querySelectorAll('.gcard')].find(x=>x.dataset.gl===c.dataset.gl);
+  if(!card) return;
+  const d=card.closest('details'); if(d) d.open=true;
+  card.scrollIntoView({behavior:'smooth',block:'center'});
+  card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+});
 document.addEventListener('load',e=>{
   if(!(e.target.classList && e.target.classList.contains('slideimg'))) return;
   if(sideLog.contains(e.target)){ if(sideStuck) sideToBottom(); }
@@ -1127,6 +1597,7 @@ document.addEventListener('keydown',e=>{
     else if(e.target===sideInput && e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); sideSend(); }
     return;
   }
+  if(e.target.classList && e.target.classList.contains('mcbtn')){ mcKey(e); return; }
   if(e.key!=='Enter' || e.target.tagName!=='TEXTAREA' || e.isComposing) return;
   if(e.metaKey||e.ctrlKey){ e.preventDefault(); doSend(); return; }
   if(e.shiftKey) return;
@@ -1496,7 +1967,7 @@ function startBox(){
   const a=document.activeElement;
   if(dictTarget(a)) return a;
   if(dictTarget(lastBox)) return lastBox;
-  if(parts.length && partMode){ const all=[...document.querySelectorAll('#parts textarea[data-i]')]; return all.find(t=>!t.value.trim())||all[0]; }
+  if(parts.length && partMode){ const all=[...document.querySelectorAll('#parts textarea[data-i]')].filter(t=>!t.hidden); return all.find(t=>!t.value.trim())||all[0]||$('#note'); }
   return $('#single');
 }
 function boxKey(t){
@@ -1665,6 +2136,51 @@ let sideBusy=false, sideLive=null, sideStuck=true, askSel=null, selecting=false,
 const sideNearBottom=()=>sideLog.scrollHeight-sideLog.scrollTop-sideLog.clientHeight<100;
 const sideToBottom=()=>{ sideLog.scrollTop=sideLog.scrollHeight; };
 sideLog.addEventListener('scroll',()=>{ sideStuck=sideNearBottom(); });
+
+// ---------- the grip on the panel's left edge sets its width (remembered) ----------
+const SIDE_MIN=300;
+// Docked next to the chat (wide window), the chat keeps at least 480px; over the chat, the panel may fill the window.
+const sideMax=()=>Math.max(SIDE_MIN, matchMedia('(min-width:1100px)').matches ? innerWidth-480 : innerWidth);
+function setSide(px,save){
+  if(px===null){
+    document.documentElement.style.removeProperty('--side');
+    try{ localStorage.removeItem('tutorSidePx'); }catch(e){}
+    return;
+  }
+  px=Math.round(clamp(px,SIDE_MIN,sideMax()));
+  document.documentElement.style.setProperty('--side',px+'px');
+  if(save) try{ localStorage.setItem('tutorSidePx',String(px)); }catch(e){}
+}
+try{ const v=parseFloat(localStorage.getItem('tutorSidePx')); if(v>0) document.documentElement.style.setProperty('--side',Math.max(SIDE_MIN,v)+'px'); }catch(e){}
+(function sideGrip(){
+  const grip=$('#sidegrip');
+  const width=()=>sideEl.getBoundingClientRect().width;
+  grip.addEventListener('pointerdown',e=>{
+    if(e.button!==0) return;
+    e.preventDefault(); try{ grip.setPointerCapture(e.pointerId); }catch(_){}
+    const x0=e.clientX, w0=width(), stick=nearBottom(), sstick=sideNearBottom();
+    let last=null;
+    grip.classList.add('drag'); document.body.classList.add('resizing','cols');
+    const move=ev=>{
+      last=w0+(x0-ev.clientX); setSide(last,false);
+      if(stick) toBottom();          // a docked panel narrows the chat, which makes it taller
+      if(sstick) sideToBottom();
+    };
+    const up=()=>{
+      grip.removeEventListener('pointermove',move); grip.removeEventListener('pointerup',up); grip.removeEventListener('pointercancel',up);
+      grip.classList.remove('drag'); document.body.classList.remove('resizing','cols');
+      if(last!==null) setSide(last,true);
+    };
+    grip.addEventListener('pointermove',move); grip.addEventListener('pointerup',up); grip.addEventListener('pointercancel',up);
+  });
+  grip.addEventListener('dblclick',()=>{ const stick=nearBottom(); setSide(null); if(stick) requestAnimationFrame(toBottom); });
+  grip.addEventListener('keydown',e=>{
+    if(e.key!=='ArrowLeft' && e.key!=='ArrowRight') return;
+    e.preventDefault(); const stick=nearBottom();
+    setSide(width()+(e.key==='ArrowLeft'?40:-40),true);
+    if(stick) requestAnimationFrame(toBottom);
+  });
+})();
 
 function shortTime(t){
   if(!t) return '';

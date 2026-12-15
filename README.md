@@ -7,7 +7,7 @@ You put each course's files (lecture slides, course texts, exercise sheets, past
 
 You can work with it in two places:
 
-- **The study web app** (`_tutor/app/`): a local browser chat for all your courses. It has answer boxes per sub-question, a drawing pad, photos of paper work from your phone, pasted screenshots, dictation, slide pictures, a focus timer, side chats and flashcards.
+- **The study web app** (`_tutor/app/`): a local browser chat for all your courses. It has answer boxes per sub-question, clickable multiple-choice options, graded answers shown as cards, a drawing pad, photos of paper work from your phone, pasted screenshots, dictation, slide pictures, a focus timer, side chats and flashcards.
 - **Claude Code directly**, in a terminal or the VS Code extension, opened in a course folder.
 
 Both run the same tutor with the same rules and update the same progress files.
@@ -296,6 +296,9 @@ Shared across courses: `_tutor/STUDENT.md`, where the tutor writes down how you 
 ## Web app features
 
 - **Answer boxes.** When the tutor asks a question with parts (a), (b), (c), the page gives one box per part. A part left blank is asked again, not graded as wrong.
+- **Multiple choice.** The options under a question are buttons: click the one you think is right (several when it says "select all that apply"), in the chat or in the answer row. It also works after "Use one box instead", where a click writes a line like "(7b) B". The letter keys and arrows work too.
+- **Graded answers.** When the tutor marks your answers, you get a score line and one card per question, mistakes first: a red ✕, the question restated, your answer next to the right one, why yours is wrong and why the right one is right. Right answers are folded away below.
+- **Resizable panels.** Drag the bar above the answer area to make it taller or shorter, and the left edge of a side chat to make it wider or narrower. Both sizes are remembered; double-click to reset.
 - **Draw.** A drawing pad for structures, diagrams, graphs and derivations. The picture is sent with your answer.
 - **Photo.** Shows a QR code; scan it with your phone (same Wi-Fi) to photograph work on paper. The photo is attached to the answer in the open page. See [phone camera](#phone-camera).
 - **Screenshots.** Paste a picture into an answer box (⌘V) or drop image files on the page.
