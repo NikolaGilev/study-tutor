@@ -6,19 +6,41 @@ A local browser chat that runs the semester tutor (Claude Code CLI) for every co
 
 - Double-click `start.command`, or run `python3 server.py`. The page opens at http://127.0.0.1:8765/.
 - Pick the course from the menu at the top. `?c=<course-id>` in the address opens a course directly; `--course "<folder name>"` opens it at start.
-- Options: `--no-open`, `--lan` (a phone on the same Wi-Fi, with the printed token URL), `--no-phone`, `TUTOR_PORT`, `TUTOR_PHONE_PORT`, `TUTOR_MODEL`, `TUTOR_SEMESTER` (another semester folder).
+- Options: `--no-open`, `--lan` (a phone on the same Wi-Fi, with the printed token URL), `--no-phone`, `TUTOR_PORT`, `TUTOR_PHONE_PORT`, `TUTOR_MODEL` (default `claude-opus-5-6`, set as `MODEL` in `server.py`, next to `EFFORT`; a message its safeguards flag is answered by the CLI's fallback model, for biology Opus 5, and the reply says so), `TUTOR_SEMESTER` (another semester folder).
 
 ## Where things are
 
 | Path | What |
 |---|---|
-| `server.py` | HTTP server, course list, tutor and side-chat turns, focus timer, phone listener (iPhone shortcut and the phone camera page, with its QR code), flashcards. `TUTOR_NOTE` and `SIDE_NOTE` are what the app adds to the tutor's instructions. |
-| `index.html` | The page: chat, answer boxes per sub-question, multiple-choice buttons, graded-answer cards, drawing pad, phone photos, pasted screenshots, dictation, slide pictures, progress bar, focus timer, side chats, flashcards. The server fills in the token and the course list. |
+| `server.py` | HTTP server, course list, tutor and side-chat turns, focus timer, phone listener (iPhone shortcut and the phone camera page, with its QR code), schedule, flashcards. `TUTOR_NOTE` and `SIDE_NOTE` are what the app adds to the tutor's instructions. |
+| `index.html` | The page: schedule panel, chat, answer boxes per sub-question, multiple-choice buttons, graded-answer cards, drawing pad, phone photos, pasted screenshots, dictation, slide pictures, progress bar, focus timer, side chats, flashcards. The server fills in the token and the course list. |
 | `data/` | Shared by all courses: `phone.key` (in the iPhone shortcut's address) and `app.json` (the course opened last). |
 | `<course>/study/app/data/` | One course's chat, archive, side chats, drawings and phone photos, `progress.json`, `pace.json`, `phone.json`, `cards.json`, rendered slides (a cache). |
+| `<course>/study/schedule.json` | One course's schedule: which session on which day. |
 | `<course>/study/app/cards/` | One course's flashcard decks (`*.json`) and their pictures (`img/<deck>/`). |
 
 A course is any folder of the semester folder whose name does not start with `_` or `.`. It counts as set up once it has `study/STUDY_PLAN.md`.
+
+## Schedule
+
+The panel on the left (**Schedule** in the header opens and closes it; the choice is remembered) shows the days of `study/schedule.json` and how far the student is. What is done comes from the Status column of the session table in `study/PROGRESS.md`, read again after every reply, when the page gets the focus back and every 2 minutes. A session that was taught counts as done; an outlined ✓ means its exercises or exit check are still open.
+
+- **Behind**: fewer sessions done than the plan had before today. **Ahead**: more done than the plan has up to and including today. In between it says "On schedule" and how many are left today. A study day ends at 4:00 (`DAY_ENDS` in `index.html`).
+- The button at the top sends `continue`, `session N`, `checkpoint`, `mock exam` or `start`, whichever comes next. It is hidden while a session is running.
+- A course without `schedule.json` shows its sessions without dates. Ask the tutor for a schedule or a new plan of the days; the format is in the semester `CLAUDE.md`.
+- Below 1000 px wide, the panel opens over the chat.
+
+`load_schedule` and `session_state` are in `server.py`; `scheduleInfo` and `scheduleWords` in the pure part of `index.html`.
+
+## What is kept
+
+An unsent answer (text and picked options) is saved in the browser per course and comes back after a reload, a course switch or a restart of the app. Pictures are not saved: the page asks before it is left while some are attached. What is typed while the tutor answers stays in the box, or moves to the note when the new question has parts. An answer the server did not take goes back into its boxes. When the app was restarted, an open page reloads itself.
+
+A new reply stays at its first line while the rest is written below it; **To the end** jumps to the questions.
+
+## Drawing pad
+
+In a chemistry course (`CHEM` in `index.html`: a course name with "chem" or "macromolec") the pad draws structures. In other courses it opens with the pen (four colours) and has labels, pedigree symbols (□ ■ ○ ●), lines between them and arrows.
 
 ## Phone camera
 
@@ -54,4 +76,7 @@ The tutor runs in the course folder with Read, Edit, Write, Glob and Grep. Throu
 
 - The rules the tutor follows are in the semester `CLAUDE.md` and the course's `CLAUDE.md`; the "Web app" section of the semester `CLAUDE.md` describes this app to the tutor. Keep it in step with `TUTOR_NOTE`.
 - Anything the app adds to every tutor turn must stay a one-line tag (like `[timer: ...]`).
+- Change the page and the server so that a new page still works on a server started before the change: `index.html` is read at every page load, `server.py` only at the start.
+- Open and close every dialog with `showModal`, which keeps the focus inside it and gives it back afterwards.
+- Pictures in the page must come from the server or be `data:` addresses; the security policy in `do_GET` blocks everything else, `blob:` too.
 - The session clock counts working time only; `gap_credit` in `server.py` and `paceMinutes` in `index.html` must count the same way.

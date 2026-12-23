@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Study tutor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f5fbf'/%3E%3Cpath d='M7 10.5c3-1.4 6-1.4 9 .6 3-2 6-2 9-.6v12c-3-1.4-6-1.4-9 .6-3-2-6-2-9-.6z' fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M16 11v12' stroke='white' stroke-width='2.2'/%3E%3C/svg%3E">
 <style>
 :root{
   --bg:#f6f5f1; --panel:#ffffff; --ink:#1d1d1f; --muted:#66676d; --line:#dcdad3;
@@ -21,12 +22,15 @@
 html,body{height:100%;margin:0}
 body{font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
   background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important} }
 button,select,textarea,input{font:inherit;color:inherit}
 [hidden]{display:none !important}
 .col{max-width:840px;margin:0 auto;width:100%}
 .spacer{flex:1}
 
-header{background:var(--panel);border-bottom:1px solid var(--line);padding:6px 16px}
+header{container-type:inline-size;background:var(--panel);border-bottom:1px solid var(--line);padding:7px 16px}
+header .col:first-child{max-width:none}
 header .col{display:flex;align-items:center;gap:8px}
 header button{flex:none;white-space:nowrap;font-size:13px;line-height:1.35;padding:3px 10px;border-radius:8px}
 .dot{width:9px;height:9px;border-radius:50%;background:#3a9d5d;flex:none}
@@ -38,17 +42,18 @@ header strong{white-space:nowrap}
   background:var(--panel);padding:2px 6px;font-size:13.5px;font-weight:600;cursor:pointer}
 #course:disabled{cursor:default;opacity:.6}
 button.progbtn{flex:0 1 auto;display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;color:var(--muted);
-  border-radius:999px;padding:3px 10px;white-space:nowrap}
+  border-radius:999px;padding:3px 10px;white-space:nowrap;overflow:hidden}
 .progbtn .progsum{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .progbtn b{color:var(--ink);font-variant-numeric:tabular-nums}
 .progbtn .caret{font-size:12px}
 header .prog{display:block;margin-top:5px}
 .count{display:inline-block;min-width:1.6em;margin-left:5px;padding:0 5px;border-radius:999px;background:var(--code);
   font-size:12px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
-@media (max-width:640px){
+@container (max-width:640px){
   header .col:first-child{flex-wrap:wrap;row-gap:6px}
   header .col:first-child>.spacer{display:none}
   #course{flex:1 1 0;max-width:none}
+  #planbtn .lbl{display:none}
   button.progbtn{order:9;flex:1 1 100%}
 }
 .proghead{display:none;gap:10px;font-size:13px;color:var(--muted);margin-bottom:4px;min-width:0}
@@ -74,16 +79,25 @@ header .prog{display:block;margin-top:5px}
 .nudge.late{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,transparent)}
 .nudge span{flex:1;min-width:0}
 
-main{flex:1;overflow-y:auto;padding:24px 20px 10px}
+main{flex:1;overflow-y:auto;padding:24px 20px 10px;position:relative}
+main:focus{outline:none}
+#jumpwrap{position:relative;height:0;z-index:2}
+#jump{position:absolute;bottom:12px;right:max(20px,calc(50% - 420px));border-radius:999px;padding:5px 14px;font-size:13.5px;
+  box-shadow:0 3px 12px rgba(0,0,0,.16)}
+.daysep{display:flex;align-items:center;gap:12px;margin:6px 0 20px;font-size:12.5px;color:var(--muted)}
+.daysep::before,.daysep::after{content:"";flex:1;height:1px;background:var(--line)}
 .msg{margin:0 0 22px}
 .msg.user{display:flex;justify-content:flex-end}
 .bubble{background:var(--user);border-radius:14px 14px 4px 14px;padding:9px 14px;max-width:86%;
   white-space:pre-wrap;overflow-wrap:anywhere}
 .who{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.when{font-weight:400;letter-spacing:0;margin-left:7px;opacity:.85}
+.msg.user .when{align-self:flex-end;margin:0 8px 3px 0;font-size:12px;color:var(--muted)}
 .error{border:1px solid var(--danger);color:var(--danger);border-radius:10px;padding:8px 12px;margin-top:8px;
   white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
 .welcome{border:1px dashed var(--line);border-radius:14px;padding:16px 20px;color:var(--muted)}
 .welcome strong{color:var(--ink)}
+.welcome summary{cursor:pointer;color:var(--accent)}
 figure.drawing{margin:8px 0 2px;white-space:normal}
 figure.drawing img{display:block;max-width:100%;max-height:260px;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:zoom-in}
 figure.drawing figcaption{font-size:12.5px;color:var(--muted);margin-top:3px}
@@ -119,7 +133,8 @@ figure.drawing pre{white-space:pre-wrap;margin:4px 0 0;font-size:12px}
 #lightbox img{max-width:100%;max-height:calc(100vh - 90px);background:#fff;border-radius:8px}
 #lightbox figcaption{color:#fff;font-size:14px;text-align:center}
 
-footer{background:var(--panel);padding:4px 20px 12px;max-height:min(var(--foot,45vh),85vh);overflow-y:auto}
+#chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+footer{container-type:inline-size;background:var(--panel);padding:4px 20px 12px;max-height:min(var(--foot,45vh),85vh);overflow-y:auto}
 /* the grip above the answer area: drag it to make the area taller or shorter (remembered) */
 #grip{flex:none;height:12px;background:var(--panel);border-top:1px solid var(--line);cursor:row-resize;touch-action:none;
   display:flex;align-items:center;justify-content:center}
@@ -138,7 +153,9 @@ textarea:focus,input:focus,select:focus{border-color:var(--accent);outline:2px s
 .pq:empty{display:none}
 .pin{display:flex;gap:6px;align-items:flex-start}
 .pin textarea{flex:1}
+@container (max-width:560px){ .pin{flex-wrap:wrap} .pin textarea{flex:1 1 100%} }
 .row{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}
+.sendgroup{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-left:auto}
 .hint{font-size:13px;color:var(--muted)}
 .hint.warn{color:var(--warn)}
 
@@ -147,7 +164,10 @@ button:hover:not(:disabled){border-color:var(--accent)}
 button:disabled{opacity:.5;cursor:default}
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600;padding:7px 18px}
 button.mini{font-size:13px;padding:6px 9px;white-space:nowrap;color:var(--muted)}
-button.chip{font-size:13.5px;border-radius:999px;padding:4px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+button.chip{font-size:13.5px;border-radius:999px;padding:4px 13px}
+button.chip.main{border-color:var(--accent);color:var(--accent);font-weight:600}
+button.quiet{border-color:transparent;background:none;color:var(--muted);padding:6px 10px}
+button.quiet:hover:not(:disabled){background:var(--bg);color:var(--ink);border-color:var(--line)}
 button.link{border:0;background:none;padding:0;color:var(--accent);font-size:13px;text-decoration:underline}
 button.danger{color:var(--danger)}
 #attach{display:flex;flex-wrap:wrap;gap:8px}
@@ -177,6 +197,8 @@ button.tool.on{background:var(--accent);border-color:var(--accent);color:var(--a
 .padfoot{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}
 .padfoot select{border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:5px 8px}
 #padhint{min-height:1.5em;margin-bottom:6px}
+button.swatch{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid var(--line);background:var(--sw);min-width:0}
+button.swatch.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
 
 /* phone camera: a QR code for the phone's camera page; its photos are attached to the answer */
 .cam{background:var(--panel);border-radius:14px;padding:12px 16px 16px;width:min(560px,100%);max-height:100%;overflow-y:auto}
@@ -196,14 +218,65 @@ button.tool.on{background:var(--accent);border-color:var(--accent);color:var(--a
 .camlink code{display:block;margin-top:4px;padding:6px 8px;border-radius:6px;background:var(--code);font-size:12px;overflow-wrap:anywhere;user-select:all}
 @media (max-width:520px){ .camgrid{flex-direction:column;align-items:center} }
 
+/* schedule: a panel on the left, next to the chat on a wide window and over it on a narrow one */
+body{--plan:0px}
+#planbtn{display:flex;align-items:center;gap:7px}
+#planbtn svg{display:block}
+.pill{border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;background:var(--code);color:var(--muted)}
+.pill.bad{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.good,.pill.even{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+#plan{position:fixed;top:0;left:0;bottom:0;width:min(296px,88vw);z-index:7;display:flex;flex-direction:column;
+  background:var(--panel);border-right:1px solid var(--line);box-shadow:10px 0 30px rgba(0,0,0,.16)}
+#planscrim{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.35)}
+@media (min-width:1000px){ body.planopen{--plan:296px;padding-left:var(--plan)}
+  #plan{box-shadow:none;width:296px} #planscrim{display:none !important}
+  body.planopen #planbtn .lbl,body.planopen #planbtn .pill{display:none} }
+.planhead{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line)}
+.planhead button{font-size:16px;line-height:1;padding:5px 9px}
+#planbody{flex:1;overflow-y:auto;padding:14px 12px 24px;overscroll-behavior:contain}
+.pcard{border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:10px;padding:10px 12px 11px;margin:0 0 12px;font-size:13.5px;line-height:1.45}
+.pcard.bad{border-left-color:var(--warn)}
+.pcard .phead{font-size:18px;font-weight:700;line-height:1.3}
+.pcard.bad .phead{color:var(--warn)} .pcard.good .phead,.pcard.even .phead{color:var(--ok)}
+.pcard .psub{color:var(--muted)}
+.pbar{position:relative;height:7px;border-radius:4px;background:var(--line);margin:9px 0 5px}
+.pbar i{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.pbar b{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:1px;background:var(--ink)}
+.pkey{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-bottom:7px}
+.pkey span:last-child::before{content:"";display:inline-block;width:2px;height:10px;border-radius:1px;background:var(--ink);margin-right:5px;vertical-align:-1px}
+#plango{width:100%;margin-bottom:14px}
+.pday{margin:0 0 10px;border-radius:10px;padding:0 4px}
+.pday.today{background:color-mix(in srgb,var(--accent) 8%,var(--panel));padding:7px 4px 5px;margin:0 0 12px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line))}
+.pdate{display:flex;align-items:baseline;gap:6px;font-size:12px;font-weight:700;color:var(--muted);padding:0 6px 2px}
+.pday.today .pdate{color:var(--accent)}
+.pdate span{font-weight:400}
+.pday.slip .pdate span{color:var(--warn);font-weight:600}
+.pit{display:grid;grid-template-columns:18px 26px minmax(0,1fr);gap:0 5px;align-items:baseline;padding:3px 6px;font-size:13.5px;line-height:1.35}
+.pit .pic{align-self:start;width:14px;height:14px;margin-top:2px;border:1.5px solid var(--muted);border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:800;line-height:1;color:var(--panel)}
+.pit.done .pic{background:var(--ok);border-color:var(--ok)}
+.pit.open .pic{background:none;color:var(--ok);border-color:var(--ok)}
+.pit.doing .pic{border-color:var(--accent);background:linear-gradient(90deg,var(--accent) 50%,transparent 50%)}
+.pit.due:not(.doing) .pic{border-color:var(--warn)}
+.pit .pid{font-weight:700;font-variant-numeric:tabular-nums}
+.pit.done .ptt,.pit.done .pid{color:var(--muted)}
+.pit .pwh{display:block;font-size:12px;color:var(--muted)}
+.pit .pst{color:var(--accent);font-weight:600}
+.pit.due .pst{color:var(--warn)}
+#planbody details{margin:0 0 10px}
+#planbody summary{cursor:pointer;font-size:12.5px;color:var(--muted);padding:2px 10px 6px}
+.pend{border-top:1px solid var(--line);margin:4px 6px 0;padding-top:10px;font-size:13px;color:var(--muted)}
+.pend b{color:var(--ink)}
+.pend div{margin-bottom:6px}
+.pnote{font-size:13px;color:var(--muted);padding:0 6px;margin-bottom:12px}
+
 /* side chats: a question about highlighted text, answered in a panel on the right */
 #askbtn{position:fixed;z-index:6;font-size:13.5px;padding:5px 12px;border-radius:999px;background:var(--accent);
   border-color:var(--accent);color:var(--accent-ink);font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 #side{position:fixed;top:0;right:0;bottom:0;width:min(var(--side,420px),100%);z-index:5;display:flex;flex-direction:column;
   background:var(--panel);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.16)}
 /* docked next to the chat on a wide window; the chat always keeps at least 480px */
-@media (min-width:1100px){ body.sideopen{padding-right:min(var(--side,420px),calc(100vw - 480px))}
-  #side{box-shadow:none;width:min(var(--side,420px),calc(100vw - 480px))} }
+@media (min-width:1100px){ body.sideopen{padding-right:min(var(--side,420px),calc(100vw - 480px - var(--plan)))}
+  #side{box-shadow:none;width:min(var(--side,420px),calc(100vw - 480px - var(--plan)))} }
 /* the grip on the side chat's left edge: drag it to make the panel wider or narrower (remembered) */
 #sidegrip{position:absolute;top:0;bottom:0;left:-6px;width:12px;z-index:1;cursor:col-resize;touch-action:none;
   display:flex;align-items:center;justify-content:center}
@@ -229,7 +302,7 @@ body.resizing.cols{cursor:col-resize}
 
 /* flashcards: decks from study/app/cards, graded by the student, scores kept by the server */
 .fc{background:var(--panel);border-radius:14px;padding:12px 18px 18px;width:min(760px,100%);max-height:100%;overflow-y:auto}
-.fc:focus{outline:none}
+.fc:focus,.pad:focus,.cam:focus{outline:none}
 .fchead{display:flex;align-items:center;gap:10px;margin-bottom:6px;min-width:0}
 .fchead .hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .fcopts{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;margin:12px 0 16px}
@@ -276,6 +349,7 @@ kbd{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid cur
 .mcopts{display:flex;flex-wrap:wrap;gap:6px}
 .mcopts.stack{flex-direction:column;align-items:stretch;flex-basis:100%}
 button.mcbtn{display:flex;align-items:baseline;gap:8px;text-align:left;padding:5px 12px;font-size:14.5px;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+.mcline button.mini{padding:4px 9px}
 .mcopts.compact button.mcbtn{min-width:38px;justify-content:center;padding:4px 10px}
 .mcbtn .mcl{flex:none;font-weight:700;color:var(--accent)}
 .mcbtn .mct{min-width:0}
@@ -288,15 +362,17 @@ button.mcbtn:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 50%
 .mcc>.pq{flex:1 1 240px;margin:0}
 .mcc>textarea{flex-basis:100%}
 button.link.subtle{color:var(--muted);font-size:12.5px}
-.md li.mcli{list-style:none;position:relative;margin:5px 0 5px -1.2em;padding:4px 12px 4px 34px;border:1px solid var(--line);
-  border-radius:10px;background:var(--panel);cursor:pointer;transition:background .12s,border-color .12s}
-.md li.mcli::before{content:"";position:absolute;left:11px;top:calc(4px + .775em - 7px);width:14px;height:14px;border-radius:50%;
-  border:2px solid var(--muted)}
-.md li.mcli.multi::before{border-radius:4px}
+.qlabel{color:var(--accent);font-weight:700}
+.md ul.opts,.md ol.opts{list-style:none;padding-left:0;margin:.4em 0 .6em}
+.md .opts>li{position:relative;margin:5px 0;padding:4px 12px 4px 40px;border:1px solid transparent;border-radius:10px}
+.optl{position:absolute;left:9px;top:5.4px;width:22px;height:22px;border:1.5px solid var(--line);border-radius:50%;
+  display:grid;place-items:center;font-size:12.5px;font-weight:700;line-height:1;color:var(--muted)}
+.md li.mcli{border-color:var(--line);background:var(--panel);cursor:pointer;transition:background .12s,border-color .12s}
+.md li.mcli .optl{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.md li.mcli.multi .optl{border-radius:6px}
 .md li.mcli:hover{border-color:var(--accent)}
 .md li.mcli.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--panel))}
-.md li.mcli.on::before{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 3px var(--panel)}
-.md li.mcli.multi.on::before{box-shadow:none;content:"✓";color:var(--accent-ink);font-size:11px;font-weight:800;line-height:10px;text-align:center}
+.md li.mcli.on .optl{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
 
 /* graded answers: a ```grade block becomes a score line and one card per part, mistakes first */
 .grade{display:flex;flex-direction:column;gap:10px;margin:.8em 0}
@@ -351,7 +427,10 @@ button.gchip{font-size:12.5px;line-height:1.3;padding:2px 9px;border-radius:999p
 </head>
 <body>
 <header><div class="col">
-  <span class="dot" id="dot"></span>
+  <button id="planbtn" aria-expanded="false" aria-controls="plan" title="Show or hide the schedule">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M6 2.5v11"/></svg>
+    <span class="lbl">Schedule</span><span class="pill" id="planpill" hidden></span></button>
+  <span class="dot" id="dot" title="Green: ready. Yellow: the tutor is answering."></span>
   <select id="course" aria-label="Course" title="The course you are studying. Each course keeps its own chat and progress."></select>
   <button class="progbtn" id="progbtn" hidden aria-expanded="false" aria-controls="prog" title="Show or hide the session steps">
     <span class="progsum" id="progsum"></span><b id="progpct"></b><span id="progtime"></span><span class="caret" id="progcaret">▾</span></button>
@@ -365,11 +444,19 @@ button.gchip{font-size:12.5px;line-height:1.3;padding:2px 9px;border-radius:999p
   <div class="track" id="progtrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Session progress"></div>
 </div></header>
 
-<main id="log"><div class="col" id="logcol"></div></main>
+<aside id="plan" hidden aria-labelledby="plantitle">
+  <div class="planhead"><strong id="plantitle">Schedule</strong><span class="spacer"></span><button class="quiet" id="planclose" aria-label="Hide the schedule" title="Hide the schedule">«</button></div>
+  <div id="planbody"></div>
+</aside>
+<div id="planscrim" hidden></div>
+
+<main id="log" tabindex="-1" aria-label="Chat"><div class="col" id="logcol"></div></main>
+<div id="jumpwrap"><button id="jump" hidden>↓ To the end</button></div>
 <div id="grip" role="separator" aria-orientation="horizontal" aria-controls="answerarea" aria-label="Resize the answer area" tabindex="0"
   title="Drag to make the answer area taller or shorter. Double-click resets it."></div>
 
 <footer id="answerarea"><div class="col">
+  <div class="nudge late" id="offline" role="alert" hidden><span id="offlinetext"></span><button class="mini" id="offlinego">Reload the page</button></div>
   <div class="nudge late" id="phonenote" hidden><span id="phonetext" role="status"></span><b class="clock" id="phonetime"></b></div>
   <div class="nudge late" id="pacenote" role="status" hidden><span id="pacetext"></span><button class="mini" id="pacedismiss">OK</button></div>
   <div class="nudge" id="nudge" role="status" hidden><span id="nudgetext"></span><button class="mini" id="snooze">Still working · +5 min</button></div>
@@ -378,34 +465,34 @@ button.gchip{font-size:12.5px;line-height:1.3;padding:2px 9px;border-radius:999p
     <select id="dictlang" aria-label="Dictation language" title="The language you speak"></select>
     <button class="mini" id="dictstop" title="Stop dictating (Esc)">Stop dictating</button></div>
   <div class="status" id="status" hidden></div>
+  <div id="chips" hidden></div>
   <div id="parts" hidden></div>
-  <textarea id="single" rows="1" placeholder="Type your answer or a command (Enter sends, Shift+Enter makes a new line). ⌘V pastes a screenshot."></textarea>
+  <textarea id="single" rows="1" autocomplete="off" placeholder="Type your answer or a command" aria-label="Your answer" title="Enter sends, Shift+Enter makes a new line, ⌘V pastes a screenshot"></textarea>
   <div id="attach"></div>
   <div class="row">
-    <span id="chips"></span>
+    <button id="dictbtn" class="quiet" title="Speak your answer instead of typing it. It is written into the box with the cursor (Esc stops).">Dictate</button>
+    <button id="drawbtn" class="quiet" title="Draw your answer here">Draw</button>
+    <button id="cambtn" class="quiet" title="Photograph work done on paper with your phone">Photo</button>
     <button class="link" id="toggle" hidden></button>
-    <span class="spacer"></span>
-    <span class="hint" id="blankhint"></span>
+    <span class="sendgroup"><span class="hint" id="blankhint"></span>
     <span class="clock" id="clock" hidden></span>
-    <button id="dictbtn" title="Speak your answer instead of typing it. It is written into the box with the cursor (Esc stops).">Dictate</button>
-    <button id="drawbtn">Draw</button>
-    <button id="cambtn" title="Photograph work done on paper with your phone">Photo</button>
     <button id="stop" class="danger" hidden>Stop</button>
-    <button id="send" class="primary">Send</button>
+    <button id="send" class="primary">Send</button></span>
   </div>
 </div></footer>
 
 <div class="overlay" id="padwrap" hidden>
-  <div class="pad" role="dialog" aria-modal="true" aria-labelledby="padtitle">
-    <div class="padhead"><strong id="padtitle">Draw a structure</strong><span class="spacer"></span><button id="padclose">Close</button></div>
-    <div class="tools" id="elements"><span class="lbl">Element</span></div>
+  <div class="pad" role="dialog" aria-modal="true" aria-labelledby="padtitle" tabindex="-1">
+    <div class="padhead"><strong id="padtitle">Draw</strong><span class="spacer"></span><button id="padclose">Close</button></div>
+    <div class="tools" id="elements"><span class="lbl" id="ellbl">Element</span></div>
     <div class="tools" id="tools"><span class="lbl">Tool</span></div>
+    <div class="tools" id="colours"><span class="lbl">Pen</span></div>
     <div class="hint" id="padhint"></div>
     <svg id="padsvg" viewBox="0 0 900 520" xmlns="http://www.w3.org/2000/svg" aria-label="Drawing area"></svg>
     <div class="padfoot">
       <button id="padundo">Undo</button>
       <button id="padclear">Clear</button>
-      <label class="hint" for="padion">Ion: brackets with charge</label>
+      <label class="hint" for="padion" id="padionlbl">Ion: brackets with charge</label>
       <select id="padion">
         <option value="">none</option><option>+</option><option>2+</option><option>3+</option>
         <option>−</option><option>2−</option><option>3−</option>
@@ -417,7 +504,7 @@ button.gchip{font-size:12.5px;line-height:1.3;padding:2px 9px;border-radius:999p
 </div>
 
 <div class="overlay" id="camwrap" hidden>
-  <div class="cam" role="dialog" aria-modal="true" aria-labelledby="camtitle">
+  <div class="cam" role="dialog" aria-modal="true" aria-labelledby="camtitle" tabindex="-1">
     <div class="padhead"><strong id="camtitle">Photo from your phone</strong><span class="spacer"></span><button id="camclose">Close</button></div>
     <div class="camgrid">
       <div class="qr" id="camqr"></div>
@@ -490,7 +577,7 @@ function esc(s){
 }
 
 // ---------- slide pictures: ![caption](slide:<PDF path in the course folder>#<page>) ----------
-const SLIDE_IMG=/!\[([^\]\n]*)\]\(slide:([^\n#]+?)#p?(\d{1,4})\)/g;
+const SLIDE_IMG=/!\[([^\n]*?)\]\(slide:([^\n#]+?)#p?(\d{1,4})\)/g;   // a caption may hold ] as in [H₃O⁺]
 const SLIDE_FAIL=new Map();   // picture URL -> why the server could not give it
 
 // Pictures cannot send headers: the token and the course go in the address.
@@ -498,12 +585,13 @@ function picQuery(){ return 't='+encodeURIComponent(TOKEN)+'&c='+encodeURICompon
 function slideSrc(file,page){ return '/slide?f='+encodeURIComponent(file)+'&p='+page+'&'+picQuery(); }
 
 function slideHTML(alt,file,page){
-  const src=slideSrc(file,page), cap=alt.trim()||('Slide '+page);
+  const src=slideSrc(file,page), text=alt.trim()||('Slide '+page), cap=text.replace(/[`*]/g,'');
+  const html=emph(esc(text).replace(/`([^`]+)`/g,'<code>$1</code>'));
   const name=file.split('/').pop().replace(/\.pdf$/i,'');
   const pic=SLIDE_FAIL.has(src)
     ? '<span class="slidemiss">Picture not available: '+esc(SLIDE_FAIL.get(src))+'</span>'
     : '<img class="slideimg" decoding="async" src="'+esc(src)+'" alt="'+esc(cap)+'">';
-  return '<span class="slide">'+pic+'<span class="slidecap"><b>'+esc(cap)+'</b> · '+esc(name)+', page '+page+'</span></span>';
+  return '<span class="slide">'+pic+'<span class="slidecap"><b>'+html+'</b> · '+esc(name)+', page '+page+'</span></span>';
 }
 
 // While a reply streams in, hide a slide line that is still being written.
@@ -514,16 +602,22 @@ function hidePartialSlide(t){
 }
 
 // ---------- a small markdown renderer (escapes all HTML first) ----------
+// Bold and italics in text that is already escaped. *Hae*II is italic up to the second star.
+function emph(s){
+  s=s.replace(/\*\*([^\n]+?)\*\*/g,'<strong>$1</strong>');
+  s=s.replace(/(^|[^*\w])\*([^*\s](?:[^*\n]*[^*\s])?)\*(?!\*)/g,'$1<em>$2</em>');
+  return s.replace(/(^|[^\w])_([^_\s](?:[^_\n]*[^_\s])?)_(?!\w)/g,'$1<em>$2</em>');
+}
 function mdInline(s){
-  const codes=[], slides=[];
+  const codes=[], slides=[], links=[];
+  const link=u=>{ links.push('<a href="'+u+'" target="_blank" rel="noopener noreferrer">'); return '\u0003'+(links.length-1)+'\u0003'; };
   s=s.replace(/`([^`\n]+)`/g,(m,c)=>{ codes.push(c); return '\u0001'+(codes.length-1)+'\u0001'; });
-  s=s.replace(SLIDE_IMG,(m,alt,f,p)=>{ slides.push(slideHTML(alt,f.trim(),+p)); return '\u0002'+(slides.length-1)+'\u0002'; });
+  s=s.replace(SLIDE_IMG,(m,alt,f,p)=>{ slides.push(slideHTML(alt.replace(/\u0001(\d+)\u0001/g,(x,i)=>'`'+codes[+i]+'`'),f.trim(),+p)); return '\u0002'+(slides.length-1)+'\u0002'; });
   s=esc(s);
   s=s.replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g,(m,t,u)=>
-    /^https?:\/\//i.test(u) ? '<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+t+'</a>' : t);
-  s=s.replace(/\*\*([^\n]+?)\*\*/g,'<strong>$1</strong>');
-  s=s.replace(/(^|[^*\w])\*([^*\s](?:[^*\n]*[^*\s])?)\*(?![*\w])/g,'$1<em>$2</em>');
-  s=s.replace(/(^|[^\w])_([^_\s](?:[^_\n]*[^_\s])?)_(?!\w)/g,'$1<em>$2</em>');
+    /^https?:\/\//i.test(u) ? link(u)+t+'</a>' : t);   // the address is kept out of the emphasis rules
+  s=s.replace(/(^|[\s(])(https?:\/\/[^\s<\u0001-\u0003]*[^\s<\u0001-\u0003.,;:!?)'"&])/g,(m,b,u)=>{ const a=link(u); links.push(u); return b+a+'\u0003'+(links.length-1)+'\u0003</a>'; });
+  s=emph(s).replace(/\u0003(\d+)\u0003/g,(m,i)=>links[+i]);
   s=s.replace(/\u0002(\d+)\u0002/g,(m,i)=>slides[+i]);
   return s.replace(/\u0001(\d+)\u0001/g,(m,i)=>'<code>'+esc(codes[+i])+'</code>');
 }
@@ -564,7 +658,7 @@ function md(src){
   const isFence=l=>/^\s*```/.test(l), isHead=l=>/^\s{0,3}#{1,6}\s+\S/.test(l), isQuote=l=>/^\s{0,3}>/.test(l);
   const isHr=l=>/^\s*([-*_])(\s*\1){2,}\s*$/.test(l), isList=l=>LIST_LINE.test(l);
   const isSep=l=>l.includes('-') && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l);
-  const cells=l=>{ let t=l.trim(); if(t.startsWith('|')) t=t.slice(1); if(t.endsWith('|')) t=t.slice(0,-1); return t.split('|').map(c=>c.trim()); };
+  const cells=l=>{ let t=l.trim(); if(t.startsWith('|')) t=t.slice(1); if(/(^|[^\\])\|$/.test(t)) t=t.slice(0,-1); return t.replace(/\\\|/g,'\u0004').split('|').map(c=>c.trim().replace(/\u0004/g,'|')); };
   let out='', i=0;
   while(i<lines.length){
     const l=lines[i];
@@ -786,15 +880,15 @@ function progressInfo(p){
   if(counted) where+=' · '+PART_WORD[step]+' '+Math.min(part,of)+' of '+of;
   const name=kind==='session'?'Session '+session+(title?' · '+title:''):(title||'Session '+session);
   const label=kind==='session'?'Session '+session:kind==='checkpoint'?'Checkpoint '+session.slice(1):'Mock exam';
-  const short=label+' · '+(done?'done':steps[idx][1]+(counted?' '+Math.min(part,of)+'/'+of:''));
-  return {name,short,where,pct,segs,kind,session,label,paused:!!p.paused};
+  const short=label+' · '+(done?'done':steps[idx][1]+(counted?' '+Math.min(part,of)+'/'+of:'')+(p.paused?' · paused':''));
+  return {name,short,where,pct,segs,kind,session,label,done,paused:!!p.paused};
 }
 
 // ---------- focus timer: a clock per question and the time spent on the session ----------
 // budget: minutes for a question when the tutor gives none. An alert at the budget, a macOS alert at twice
 // the budget after `idle` minutes without typing, or after `away` minutes off the page, repeated every
 // `repeat` minutes up to `repeats` times. plan: minutes of a session (CLAUDE.md says 60 to 90).
-const FOCUS={budget:10,snooze:5,idle:2,away:5,repeat:5,repeats:6,plan:75,long:90,longEvery:30};
+const FOCUS={budget:10,snooze:5,idle:2,away:5,repeat:5,repeats:6,plan:75,long:90};
 const MIN=60000;
 
 // Milliseconds of a gap that count as session time; the same rule as gap_credit() in server.py.
@@ -817,8 +911,67 @@ function budgetOf(p){
 function fmtMinutes(m){ return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':''); }
 function fmtClock(ms){ const s=Math.max(0,Math.floor(ms/1000)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
 
+// ---------- schedule: which session on which day, against what PROGRESS.md says is done ----------
+// Dates are 'YYYY-MM-DD' text, which sorts by day. A study day ends at 4:00, not at midnight.
+const DAY_ENDS=4, DAY_NAMES=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const pad2=n=>String(n).padStart(2,'0');
+function isoDay(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+function studyDay(ms){ const d=new Date(ms); d.setHours(d.getHours()-DAY_ENDS); return isoDay(d); }
+const dayNumber=iso=>Math.round(Date.UTC(+iso.slice(0,4),+iso.slice(5,7)-1,+iso.slice(8,10))/86400000);
+function fmtDay(iso){ return DAY_NAMES[new Date(dayNumber(iso)*86400000).getUTCDay()]+' '+(+iso.slice(8,10))+' '+MONTHS[+iso.slice(5,7)-1]; }
+const plural=(n,word)=>n+' '+word+(n===1?'':'s');
+function andList(a){ return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]; }
+
+// "Linkage and recombination (ch 4 p1-20)" -> the title and, apart, where it is in the course.
+function splitTitle(t){ const m=String(t||'').match(/^(.*\S)\s*\(([^()]*)\)$/); return m?{title:m[1],where:m[2]}:{title:String(t||''),where:''}; }
+function sessionName(id){ return id==='0'?'the placement test':/^C\d/.test(id)?'checkpoint '+id.slice(1):/^M\d/.test(id)?'mock exam'+(id==='M1'?'':' '+id.slice(1)):'session '+id; }
+// What the student would type to open a session.
+function sessionCommand(it){ return it.state==='doing'?'continue':it.id==='0'?'start':/^C\d/.test(it.id)?'checkpoint':/^M\d/.test(it.id)?'mock exam':'session '+it.id; }
+
+// data: the server's {schedule, sessions}. today: the study day. Every session planned before today should
+// be done; today's may still be. More done than planned up to and including today is ahead.
+function scheduleInfo(data,today){
+  const byId=new Map((data.sessions||[]).map(s=>[s.id,s]));
+  const item=id=>{ const s=byId.get(id)||{id,title:'',state:'todo'}, n=splitTitle(s.title); return {id,title:n.title,where:n.where,state:s.state,open:!!s.open,clear:['done','skipped','out'].includes(s.state)}; };
+  const nextOf=items=>items.find(x=>x.state==='doing')||items.find(x=>!x.clear)||null;
+  const sc=data.schedule;
+  if(!sc || !sc.days.length){ const items=(data.sessions||[]).map(s=>item(s.id)).filter(x=>x.state!=='out'); return {dated:false,items,next:nextOf(items)}; }
+  const days=sc.days.map(d=>({date:d.date,when:d.date<today?'past':d.date===today?'today':'later',items:d.items.map(item)}));
+  for(const d of days) for(const x of d.items) x.late=d.when==='past'&&!x.clear;
+  const all=days.flatMap(d=>d.items), count=ds=>ds.reduce((n,d)=>n+d.items.length,0);
+  const total=all.length, done=all.filter(x=>x.clear).length, left=total-done;
+  const before=count(days.filter(d=>d.when==='past')), upTo=before+count(days.filter(d=>d.when==='today'));
+  const diff=done<before?done-before:done>upTo?done-upTo:0;
+  // Days left to study in, today included unless today's sessions are done (or the plan starts later).
+  const now=days.find(d=>d.when==='today')||null, todayLeft=now?now.items.filter(x=>!x.clear).length:0;
+  const first=days[0].date, end=days[days.length-1].date, from=first>today?first:today;
+  const daysLeft=Math.max(0,dayNumber(end)-dayNumber(from)+1-(now&&!todayLeft&&diff>=0&&end>today?1:0));
+  return {dated:true,days,after:sc.after||[],note:sc.note||'',exam:sc.exam||'',examIn:sc.exam?dayNumber(sc.exam)-dayNumber(today):null,
+    today,end,daysLeft,total,done,left,diff,planned:!!now,todayLeft,expected:before,
+    late:all.filter(x=>x.late).map(x=>x.id),open:all.filter(x=>x.open).map(x=>x.id),next:nextOf(all)};
+}
+// The headline and what it takes to finish on time, in words.
+function scheduleWords(s){
+  if(!s.dated) return null;
+  const tone=!s.left||s.diff>0?'good':s.diff<0?'bad':'even';
+  const head=!s.left?'All sessions done':s.diff<0?plural(-s.diff,'session')+' behind':s.diff>0?plural(s.diff,'session')+' ahead':'On schedule';
+  const pill=!s.left?'done':s.diff<0?-s.diff+' behind':s.diff>0?s.diff+' ahead':'on schedule';
+  let pace='';
+  if(s.left && !s.daysLeft) pace='The planned end, '+fmtDay(s.end)+', has passed with '+plural(s.left,'session')+' left. Ask the tutor to plan the rest again.';
+  else if(s.left){
+    const base=Math.floor(s.left/s.daysLeft), extra=s.left%s.daysLeft;
+    pace=!base?plural(s.left,'session')+' left, and '+plural(s.daysLeft,'day')+' to do '+(s.left===1?'it':'them')+' in (up to '+fmtDay(s.end)+').'
+      :plural(s.left,'session')+' left in '+plural(s.daysLeft,'day')+': '+base+' a day'+(extra?', plus one more on '+plural(extra,'day')+',':'')+' to finish by '+fmtDay(s.end)+'.';
+  }
+  const day=!s.left||!s.planned?'':s.todayLeft?s.todayLeft+' to do today':'today’s are done';
+  const exam=s.examIn===null||s.examIn<0?'':s.examIn===0?'exam today':s.examIn===1?'exam tomorrow':'exam in '+s.examIn+' days';
+  return {tone,head,pill,pace,day,exam};
+}
+
 // ---------- drawing pad: model, picture and description ----------
 const PAD_W=900, PAD_H=520, BOND_LEN=66, INK='#16181d', BLUE='#1f5fbf';
+const PEN_COLOURS={red:'#c62828',blue:BLUE,green:'#2e7d46'};   // a stroke without a colour is ink
 const BOND_SYM={1:'–',2:'=',3:'≡'}, BOND_NAME={1:'single',2:'double',3:'triple'};
 const r1=v=>Math.round(v*10)/10;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -826,7 +979,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function newPad(){ return {atoms:[],bonds:[],strokes:[],arrows:[],ion:'',next:1}; }
 function padEmpty(p){ return !p.atoms.length && !p.strokes.length && !p.arrows.length; }
 function atomMap(p){ const m=new Map(); for(const a of p.atoms) m.set(a.id,a); return m; }
-function labelR(el){ return 12+Math.max(0,el.length-1)*5.5; }
+const SYMBOL=/^[□■○●]$/;   // pedigree symbols are drawn larger than text
+function labelR(el){ return SYMBOL.test(el)?13:12+Math.max(0,el.length-1)*5.5; }
 function chargeText(q){ if(!q) return ''; const n=Math.abs(q); return (n>1?n:'')+(q>0?'+':'−'); }
 function segDist(px,py,x1,y1,x2,y2){
   const dx=x2-x1, dy=y2-y1, L=dx*dx+dy*dy;
@@ -903,7 +1057,7 @@ function ionBox(p){
 function padMarkup(p,opt){
   const M=atomMap(p), F='font-family="Helvetica, Arial, sans-serif"'; let s='';
   for(const st of p.strokes)
-    s+='<polyline points="'+st.pts.map(q=>q[0]+','+q[1]).join(' ')+'" fill="none" stroke="'+INK+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
+    s+='<polyline points="'+st.pts.map(q=>q[0]+','+q[1]).join(' ')+'" fill="none" stroke="'+(PEN_COLOURS[st.c]||INK)+'" stroke-width="'+(st.c?2.8:2.2)+'" stroke-linecap="round" stroke-linejoin="round"/>';
   for(const b of p.bonds){
     const A=M.get(b.a), B=M.get(b.b); if(!A||!B) continue;
     const dx=B.x-A.x, dy=B.y-A.y, len=Math.hypot(dx,dy)||1, ux=dx/len, uy=dy/len, nx=-uy, ny=ux;
@@ -916,9 +1070,13 @@ function padMarkup(p,opt){
     const dx=w.x2-w.x1, dy=w.y2-w.y1, len=Math.hypot(dx,dy)||1, ux=dx/len, uy=dy/len, nx=-uy, ny=ux;
     s+='<line x1="'+w.x1+'" y1="'+w.y1+'" x2="'+r1(w.x2-ux*8)+'" y2="'+r1(w.y2-uy*8)+'" stroke="'+BLUE+'" stroke-width="2.4" stroke-linecap="round"/>';
     s+='<polygon points="'+r1(w.x2)+','+r1(w.y2)+' '+r1(w.x2-ux*13+nx*6)+','+r1(w.y2-uy*13+ny*6)+' '+r1(w.x2-ux*13-nx*6)+','+r1(w.y2-uy*13-ny*6)+'" fill="'+BLUE+'"/>';
-    s+='<line x1="'+r1(w.x1+ux*9+nx*7)+'" y1="'+r1(w.y1+uy*9+ny*7)+'" x2="'+r1(w.x1+ux*9-nx*7)+'" y2="'+r1(w.y1+uy*9-ny*7)+'" stroke="'+BLUE+'" stroke-width="2.4" stroke-linecap="round"/>';
+    if(!w.plain) s+='<line x1="'+r1(w.x1+ux*9+nx*7)+'" y1="'+r1(w.y1+uy*9+ny*7)+'" x2="'+r1(w.x1+ux*9-nx*7)+'" y2="'+r1(w.y1+uy*9-ny*7)+'" stroke="'+BLUE+'" stroke-width="2.4" stroke-linecap="round"/>';
   }
   for(const a of p.atoms){
+    if(SYMBOL.test(a.el)){
+      const look='fill="'+(/[■●]/.test(a.el)?INK:'#fff')+'" stroke="'+INK+'" stroke-width="2.2"/>';
+      s+=/[□■]/.test(a.el)?'<rect x="'+r1(a.x-13)+'" y="'+r1(a.y-13)+'" width="26" height="26" '+look:'<circle cx="'+a.x+'" cy="'+a.y+'" r="14" '+look; continue;
+    }
     s+='<text x="'+a.x+'" y="'+a.y+'" dy="0.35em" text-anchor="middle" '+F+' font-size="22" font-weight="600" fill="'+INK+'">'+labelSpans(a.el)+'</text>';
     const R=labelR(a.el)+7;
     dotAngles(p,a).forEach((ang,k)=>{
@@ -952,9 +1110,17 @@ function padExport(p){
 }
 
 // What the tutor receives next to the picture: only what was drawn, no checks or totals.
-function padDescribe(p){
+function padDescribe(p,labels){
   if(padEmpty(p)) return '';
   const A=p.atoms, name=new Map(), L=[];
+  if(labels){   // outside chemistry the "atoms" are labels the student placed and the "bonds" lines between them
+    const M=atomMap(p), at=a=>'“'+a.el+'” (x '+Math.round(a.x)+', y '+Math.round(a.y)+')';
+    if(A.length) L.push('Labels placed (position on a '+PAD_W+' × '+PAD_H+' page, from the top left): '+A.map(at).join(', '));
+    const lines=p.bonds.filter(b=>M.has(b.a)&&M.has(b.b)); if(lines.length) L.push('Lines between labels: '+lines.map(b=>M.get(b.a).el+'–'+M.get(b.b).el).join(', '));
+    if(p.arrows.length) L.push('Arrows: '+p.arrows.length+' (see the image)');
+    if(p.strokes.length) L.push('Pen strokes: '+p.strokes.length+' (see the image)');
+    return L.join('\n');
+  }
   A.forEach((a,i)=>name.set(a.id,a.el+(i+1)));
   let cx=0, cy=0; for(const a of A){ cx+=a.x; cy+=a.y; } cx/=A.length||1; cy/=A.length||1;
   const where=a=>{
@@ -1002,8 +1168,36 @@ async function api(path,body){
   if(body!==undefined){ o.method='POST'; o.headers['Content-Type']='application/json'; o.body=JSON.stringify(body); }
   return fetch(path,o);
 }
-const nearBottom=()=>logEl.scrollHeight-logEl.scrollTop-logEl.clientHeight<140;
-const toBottom=()=>{ logEl.scrollTop=logEl.scrollHeight; };
+// Where the chat follows to: the end, but never past the top of the reply being read, so a long reply
+// stays put from its first line while the rest is written below. toBottom only ever moves down.
+let reading=null;
+function followY(){
+  const max=Math.max(0,logEl.scrollHeight-logEl.clientHeight);
+  if(!reading || !reading.isConnected) return max;
+  return clamp(reading.getBoundingClientRect().top-logEl.getBoundingClientRect().top+logEl.scrollTop-12,0,max);
+}
+const nearBottom=()=>logEl.scrollTop>=followY()-140;
+const toBottom=()=>{ const y=followY(); if(logEl.scrollTop<y) logEl.scrollTop=y; showJump(); };
+function showJump(){ $('#jump').hidden=logEl.scrollHeight-logEl.scrollTop-logEl.clientHeight<160; }
+$('#jump').onclick=()=>{ reading=null; logEl.scrollTo({top:logEl.scrollHeight,behavior:'smooth'}); };
+function isoNow(){ const d=new Date(); return isoDay(d)+'T'+pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds()); }
+
+// Open or close a dialog. The page behind it cannot be focused or clicked meanwhile, and afterwards
+// the cursor goes back to where the student was writing.
+let modalBack=null;
+function showModal(sel,open){
+  const was=overlayOpen(), here=document.activeElement;
+  if(open && !was) modalBack=here&&here!==document.body?here:null;
+  $(sel).hidden=!open;
+  const now=overlayOpen();
+  for(const s of ['header','#plan','#log','#jumpwrap','#grip','#answerarea','#side']) $(s).inert=now;
+  if(open){ const d=$(sel).querySelector('[role=dialog]'); if(d) d.focus({preventScroll:true}); askBtn.hidden=true; }
+  else if(was && !now){
+    const typing=modalBack&&modalBack.tagName==='TEXTAREA'&&modalBack.isConnected?modalBack:dictTarget(lastBox)?lastBox:modalBack;
+    if(typing && typing.isConnected) typing.focus({preventScroll:true});
+    modalBack=null;
+  }
+}
 
 function el(tag,cls,text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e; }
 
@@ -1032,18 +1226,56 @@ function msgEl(m,i){
       if(dr.description){ const det=el('details'); det.append(el('summary','','What the tutor receives with it'),el('pre','',dr.description)); f.appendChild(det); }
       b.appendChild(f);
     }
+    if(m.time) d.appendChild(el('span','when',m.time.slice(11,16)));
     d.appendChild(b);
   }else{
-    const body=el('div','md'); body.innerHTML=md(stripProgress(m.text||''));
-    d.append(el('div','who','Tutor'),body);
+    const body=el('div','md'), who=el('div','who','Tutor'); body.innerHTML=md(stripProgress(m.text||'')); decorate(body);
+    if(m.time) who.appendChild(el('span','when',m.time.slice(11,16)));
+    d.append(who,body);
     if(m.error) d.appendChild(el('div','error',m.error));
   }
   return d;
 }
 
+// Question labels stand out, and a list of options A, B, C … gets its letters as badges.
+function decorate(body){
+  for(const li of body.querySelectorAll('li')){
+    const m=ownText(li).match(/^\(([^()\s]{1,4})\)/); if(!m) continue;
+    const first=li.firstChild;
+    if(first && first.nodeType===3 && first.data.startsWith(m[0])){ first.data=first.data.slice(m[0].length); li.prepend(el('span','qlabel',m[0])); }
+    const list=[...li.children].find(c=>c.tagName==='UL'||c.tagName==='OL'); if(!list) continue;
+    const items=[...list.children], letter=x=>(ownText(x).match(/^\(?([A-H])(?:[.):]|\s|$)/)||[])[1];
+    if(items.length<2 || !items.every((x,k)=>letter(x)===String.fromCharCode(65+k))) continue;
+    list.classList.add('opts');
+    for(const x of items){
+      const f=x.firstChild, L=letter(x);
+      if(f.nodeType===3){ f.data=' '+f.data.replace(/^\s*\(?[A-H][.):]?\s*/,''); x.prepend(el('b','optl',L)); }
+      else if(/^\(?[A-H][.):]*$/.test(f.textContent.trim())){ f.textContent=L; f.className='optl'; }
+    }
+  }
+}
+
+// A line with the date above the first message of each study day.
+function daySep(time,before){
+  const d=time?studyDay(Date.parse(time)):''; if(!d || (before && studyDay(Date.parse(before))===d)) return null;
+  return el('div','daysep',fmtDay(d)+(d===studyDay(Date.now())?' · today':''));
+}
+function addMessage(m,i){
+  const sep=daySep(m.time,i>0?messages[i-1].time:''); if(sep) logCol.appendChild(sep);
+  const node=msgEl(m,i); logCol.appendChild(node); return node;
+}
+
 function welcomeText(){
   if(!COURSE_INFO) return '**No course folders found.** Make one folder per course in the semester folder, put its files in it, then reload this page.';
-  const tips='- When a question has parts, you get one answer box per part.\n'+
+  return courseReady
+    ?'**'+COURSE_INFO.name+'.** This is the same tutor as in VS Code. It reads the course material and `study/PROGRESS.md`.\n\nType `continue` to pick up the session in progress or `next` to start the next one, or click a button below.'
+    :'**'+COURSE_INFO.name+' has no study plan yet.** Type `setup` and the tutor builds one from the files in the course folder '+
+    '(it asks you a few questions about the exam first). `status` and `help` work already.';
+}
+function tipsText(){
+  return '- **Schedule** (top left) shows which sessions belong to which day, and whether you are behind or ahead.\n'+
+    '- Enter sends, Shift+Enter makes a new line. What you typed is kept when you reload the page or switch courses.\n'+
+    '- When a question has parts, you get one answer box per part.\n'+
     '- Multiple choice: click an option, in the question or in its answer box (or press its letter). In the one box, a click writes "(7b) B" for you. Marked answers come back as cards, mistakes first.\n'+
     '- Drag the bar above the answer area to make it taller or shorter, and the left edge of a side chat to make it wider or narrower. Double-click either one to reset it.\n'+
     '- Slides and pages the tutor teaches from are shown in the chat. Click one to see it larger.\n'+
@@ -1055,20 +1287,16 @@ function welcomeText(){
     '- A clock next to **Send** times each question against the tutor\'s estimate. It alerts you when time runs out and when you leave the page.\n'+
     '- With the iPhone shortcut set up, opening a distracting app on your phone during a session rings the Mac.\n'+
     '- Switch courses with the menu at the top. Each course keeps its own chat, and its progress stays in its own folder.';
-  if(!courseReady) return '**'+COURSE_INFO.name+' has no study plan yet.** Type `setup` and the tutor builds one from the files in the course folder '+
-    '(it asks you a few questions about the exam first). `status` and `help` work already.\n\n'+tips;
-  return '**'+COURSE_INFO.name+'.** This is the same tutor as in VS Code. It reads the course material and `study/PROGRESS.md`.\n\n'+
-    '- Type `continue` to pick up the session in progress, or `next` to start the next one.\n'+tips;
 }
-
 function renderAll(){
   logCol.innerHTML='';
   if(!messages.length){
-    const w=el('div','welcome md');
-    w.innerHTML=md(welcomeText());
-    logCol.appendChild(w);
+    const w=el('div','welcome md'); w.innerHTML=md(welcomeText());
+    if(COURSE_INFO){ const d=el('details'), tips=el('div'); tips.innerHTML=md(tipsText()); d.append(el('summary','','What you can do on this page'),tips); w.appendChild(d); }
+    logCol.appendChild(w); logEl.scrollTop=0;
   }
-  messages.forEach((m,i)=>logCol.appendChild(msgEl(m,i)));
+  let last=null; messages.forEach((m,i)=>{ last=addMessage(m,i); });
+  reading=last&&last.classList.contains('tutor')?last:null;
   toBottom();
 }
 
@@ -1102,14 +1330,14 @@ try{ setProgOpen(localStorage.getItem('tutorProgressOpen')==='1'); }catch(e){ se
 
 function setStatus(t){ const s=$('#status'); s.hidden=!t; s.textContent=t||''; }
 function setBusy(b){
-  busy=b; $('#dot').classList.toggle('busy',b); $('#send').disabled=b; $('#stop').hidden=!b;
+  busy=b; $('#dot').classList.toggle('busy',b); $('#send').disabled=b; $('#send').hidden=b; $('#stop').hidden=!b;
   $('#newchat').disabled=b; $('#course').disabled=b||!COURSES.length;
-  for(const c of document.querySelectorAll('#chips .chip')) c.disabled=b;
+  renderChips(); renderPlan();
 }
 
 // Read the server's stream of JSON lines and hand each event to on().
 async function readEvents(res,on){
-  if(!res.ok){ let msg='The request failed ('+res.status+').'; try{ msg=(await res.json()).error||msg; }catch(e){} throw new Error(msg); }
+  if(!res.ok){ let msg='The request failed ('+res.status+').'; try{ msg=(await res.json()).error||msg; }catch(e){} throw Object.assign(new Error(msg),{status:res.status}); }
   const reader=res.body.getReader(), dec=new TextDecoder(); let buf='';
   for(;;){
     const {done,value}=await reader.read(); if(done) break;
@@ -1123,42 +1351,57 @@ async function readEvents(res,on){
   }
 }
 
-// dictated: the boxes the student dictated into (point 2 of TUTOR_NOTE in server.py)
-async function sendMessage(text,drawings,dictated){
+const NO_SERVER='The app’s server is not answering. Is its window still open?';
+const OLD_PAGE='The app was restarted, so this page is out of date. Reload it to go on: what you typed is kept.';
+function whyFailed(e){ return e.status===403?OLD_PAGE:e.status?e.message:NO_SERVER; }
+
+// dictated: the boxes the student dictated into (point 2 of TUTOR_NOTE in server.py). draft: the answer as it
+// was in the boxes, put back there when the server did not take the message.
+async function sendMessage(text,drawings,dictated,draft){
   if(busy || (!text && !drawings.length)) return;
   const timing=clockReport(); clock=null;
   setBusy(true); renderClock();
   if(!messages.length) logCol.innerHTML='';
-  const um={role:'user',text,drawings}; messages.push(um); logCol.appendChild(msgEl(um,messages.length-1));
+  const um={role:'user',text,drawings,time:isoNow()}, was=logCol.lastElementChild; messages.push(um); addMessage(um,messages.length-1);
   const tm={role:'tutor',text:''}, node=msgEl(tm,messages.length), body=node.querySelector('.md');
-  logCol.appendChild(node); toBottom(); setStatus('Sending…');
-  let raf=0;
+  logCol.appendChild(node); reading=node; toBottom(); setStatus('Sending…');
+  let raf=0, taken=false, failed=null;
   const paint=()=>{
     raf=0; const stick=nearBottom(), olds=[...body.querySelectorAll('img.slideimg')];
-    body.innerHTML=md(hidePartialSlide(stripProgress(tm.text,true))); reuseSlides(body,olds);
-    if(stick) toBottom();
+    body.innerHTML=md(hidePartialSlide(stripProgress(tm.text,true))); reuseSlides(body,olds); decorate(body);
+    if(stick) toBottom(); else showJump();
   };
   try{
     const res=await api('/api/chat',{text,drawings:drawings.map(d=>({png:d.png,description:d.description,part:d.part,photo:!!d.photo,pasted:!!d.pasted})),
       timing,dictated:dictated||[]});
     await readEvents(res,ev=>{
+      taken=true;
       if(ev.type==='text'){ tm.text+=ev.delta; setStatus(''); if(!raf) raf=requestAnimationFrame(paint); }
+      else if(ev.type==='replace'){ tm.text=ev.text; if(!raf) raf=requestAnimationFrame(paint); }
       else if(ev.type==='status') setStatus(ev.text);
       else if(ev.type==='error') tm.error=ev.message;
       else if(ev.type==='done'){ if(ev.time) tm.time=ev.time; if('pace' in ev) pace=ev.pace; }
     });
-  }catch(e){ tm.error=tm.error||('Connection problem: '+(e.message||e)+' Is the server window still open?'); }
+  }catch(e){ if(taken) tm.error=tm.error||'The connection broke off. '+whyFailed(e)+' Reload the page to see the whole reply.'; else failed=whyFailed(e); }
   if(raf) cancelAnimationFrame(raf);
+  if(failed){              // the server did not take the message: undo it here and put the answer back in the boxes
+    messages.pop(); while(logCol.lastElementChild && logCol.lastElementChild!==was) logCol.lastElementChild.remove();
+    if(!messages.length) renderAll();
+    reading=null; setStatus(''); setBusy(false); buildComposer();
+    if(draft) applyDraft(draft); else if(text) keepText(text);
+    attachments=[...drawings,...attachments]; renderAttachments(); updateHint(); startClock(); renderPace();
+    showNotice('Not sent. '+failed); return;
+  }
   tm.text=tm.text.trim();
   if(!tm.text && !tm.error) tm.error='The tutor sent no reply.';
   const stick=nearBottom(), fresh=msgEl(tm,tm.text?messages.length:undefined);
   reuseSlides(fresh,[...node.querySelectorAll('img.slideimg')]);
-  node.replaceWith(fresh); if(stick) toBottom();
+  node.replaceWith(fresh); if(reading===node) reading=fresh; if(stick) toBottom(); else showJump();
   if(tm.text){ messages.push(tm); showProgress(parseProgress(tm.text)); }
-  setStatus(''); setBusy(false); buildComposer(); startClock(); renderPace();
+  setStatus(''); setBusy(false); buildComposer(); startClock(); renderPace(); loadPlan();
   if(!tm.text){            // nothing came back: give the student their answer back
-    partMode=false; attachments=drawings; renderComposer(); renderAttachments();
-    $('#single').value=text; grow($('#single'));
+    const more=$('#single').value; partMode=false; attachments=[...drawings,...attachments]; renderComposer(); renderAttachments();
+    $('#single').value=text+(more.trim()?'\n\n'+more:''); grow($('#single')); updateHint();
     if(dictated && dictated.length) dictUsed.add('single');
   }
 }
@@ -1167,17 +1410,61 @@ async function sendMessage(text,drawings,dictated){
 function grow(t){ t.style.height='auto'; t.style.height=Math.min(t.scrollHeight+2,200)+'px'; }
 function lastTutorText(){ const m=messages[messages.length-1]; return m&&m.role==='tutor'?m.text:''; }
 
+// Built anew for the tutor's latest message. What the student typed while the tutor was answering is kept.
 function buildComposer(){
+  const box=$('#single'), kept=box.hidden?'':box.value, typing=document.activeElement===box, spoken=dictUsed.has('single');
   parts=detectParts(lastTutorText()); partMode=true; mcPick.clear();
-  $('#single').value=''; grow($('#single')); dictUsed.clear();
+  box.value=''; grow(box); dictUsed.clear();
   renderComposer(); renderAttachments();
+  if(kept.trim()) keepText(kept,typing,spoken);
 }
+function keepText(text,focus,spoken){   // into the note when there is a box per part, else into the one box
+  const inNote=parts.length>0&&partMode, box=inNote?$('#note'):$('#single');
+  box.value=box.value.trim()?box.value+'\n'+text:text; grow(box); if(spoken) dictUsed.add(inNote?'note':'single');
+  if(!inNote) mcFromText();
+  if(focus){ box.focus(); box.setSelectionRange(box.value.length,box.value.length); }
+  updateHint();
+}
+
+// ---------- drafts: an unsent answer is kept in the browser, per course, until it is sent ----------
+// Pictures are not (too large): the page asks before it is left while some are attached.
+const DRAFT_KEY='tutorDraft:'+COURSE;
+let draftsOn=false, draftTimer=0, leaving=false;
+const chatMark=()=>{ const m=messages[messages.length-1]; return messages.length+'#'+((m&&m.time)||''); };
+function draftNow(){
+  const byPart=parts.length>0&&partMode, val=q=>{ const b=document.querySelector(q); return b?b.value:''; };
+  return {at:chatMark(),byPart,single:byPart?'':$('#single').value,note:byPart?val('#note'):'',
+    parts:byPart?parts.map((p,i)=>[p.label,val('#parts textarea[data-i="'+i+'"]')]):[],picks:byPart?[...mcPick]:[]};
+}
+function draftText(d){   // the draft as one text, for when its question is no longer the latest
+  const picks=new Map(d.picks), lines=d.parts.map(([l,v])=>{ const k=(picks.get(l)||[]).join(', '); return k||v.trim()?'('+l+') '+[k,v.trim()].filter(Boolean).join(' — '):''; });
+  return [...lines,d.note,d.single].filter(x=>x&&x.trim()).join('\n');
+}
+function applyDraft(d){
+  if(d.at!==chatMark() || (d.byPart && !parts.length)){ const x=draftText(d); if(x) keepText(x); return; }
+  partMode=d.byPart; mcPick.clear(); $('#single').value='';
+  for(const [l,s] of d.picks) if(parts.some(p=>p.label===l&&p.opts)) mcPick.set(l,s);
+  renderComposer(new Map(d.parts));
+  if(d.byPart){ $('#note').value=d.note; grow($('#note')); } else { $('#single').value=d.single; grow($('#single')); mcFromText(); }
+  updateHint();
+}
+function saveDraft(){
+  clearTimeout(draftTimer); draftTimer=0; if(!draftsOn) return;
+  try{ const d=draftNow(); if(draftText(d)) localStorage.setItem(DRAFT_KEY,JSON.stringify(d)); else localStorage.removeItem(DRAFT_KEY); }catch(e){}
+}
+function queueDraft(){ if(draftsOn && !draftTimer) draftTimer=setTimeout(saveDraft,300); }
+function restoreDraft(){   // once, when the page has loaded
+  if(draftsOn) return; draftsOn=true;
+  try{ const d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null'); if(d && Array.isArray(d.parts) && Array.isArray(d.picks)) applyDraft(d); }catch(e){}
+}
+window.addEventListener('pagehide',saveDraft);
+window.addEventListener('beforeunload',e=>{ saveDraft(); if(attachments.length && !leaving) e.preventDefault(); });
 
 // init: the starting text of the parts' boxes, by label (when coming back from the one box).
 function renderComposer(init){
   const box=$('#parts'), byPart=parts.length>0&&partMode, stick=nearBottom();
   const focusFree=!busy && !sideEl.contains(document.activeElement);   // never pull the student out of a side chat
-  box.hidden=!byPart; $('#single').hidden=byPart; $('#chips').hidden=messages.length>0;
+  box.hidden=!byPart; $('#single').hidden=byPart; renderChips();
   const tg=$('#toggle'); tg.hidden=!parts.length; tg.textContent=byPart?'Use one box instead':'Answer part by part';
   box.innerHTML='';
   const inChat=mcMark();   // the parts whose options are clickable in the tutor's message
@@ -1199,7 +1486,7 @@ function renderComposer(init){
       row.append(el('div','plabel','('+p.label+')'),bodyEl); box.appendChild(row);
     });
     const row=el('div','part'), note=el('textarea'); note.id='note'; note.rows=1;
-    note.placeholder='Optional: a question or comment for the tutor';
+    note.placeholder='Question or comment (optional)'; note.setAttribute('aria-label','Note for the tutor');
     row.append(el('div','plabel','Note'),note); box.appendChild(row);
     for(const t of box.querySelectorAll('textarea')) if(t.value) grow(t);
     const first=box.querySelector('button.mcbtn, textarea:not([hidden])');   // an option button is not focused: its ring looks like a choice
@@ -1393,6 +1680,7 @@ function collect(){
 }
 
 function updateHint(){
+  queueDraft();
   const h=$('#blankhint'); h.textContent=''; h.className='hint';
   if(!(parts.length&&partMode)) return;
   const vals=partValues(); if(!vals.some(v=>v) && !attachments.length) return;
@@ -1428,17 +1716,25 @@ function renderAttachments(){
 function doSend(){
   if(busy) return;
   dictStop(true);   // what the dictation has written so far is in the box
-  const text=collect(), drawings=attachments.slice(), dictated=dictatedBoxes();
-  if(!text && !drawings.length){ ($('#parts').hidden?$('#single'):$('#parts textarea')).focus(); return; }
+  const text=collect(), drawings=attachments.slice(), dictated=dictatedBoxes(), draft=draftNow();
+  if(!text && !drawings.length){ ($('#parts').hidden?$('#single'):$('#parts').querySelector('button.mcbtn, textarea:not([hidden])')).focus(); return; }
   attachments=[]; renderAttachments(); $('#single').value=''; grow($('#single'));
   parts=[]; mcPick.clear(); renderComposer(); dictUsed.clear(); $('#notice').hidden=true;
-  sendMessage(text,drawings,dictated);
+  sendMessage(text,drawings,dictated,draft);
+}
+// A command from a button (continue, next, session 7 …).
+function sendCommand(cmd){
+  if(busy) return;
+  if(unsentText() && !confirm('You have an answer that is not sent yet. Drop it and send “'+cmd+'”?')) return;
+  dictStop(true); attachments=[]; renderAttachments(); $('#single').value=''; grow($('#single'));
+  parts=[]; mcPick.clear(); renderComposer(); dictUsed.clear(); $('#notice').hidden=true;
+  sendMessage(cmd,[]);
 }
 
 $('#send').onclick=doSend;
 $('#drawbtn').onclick=()=>openPad('');
 $('#cambtn').onclick=()=>openCam('');
-$('#stop').onclick=()=>api('/api/stop',{});
+$('#stop').onclick=()=>{ setStatus('Stopping…'); api('/api/stop',{}).catch(()=>{}); };
 $('#toggle').onclick=()=>{
   const spoken=dictUsed.size>0; dictStop(true); dictUsed.clear();
   if(partMode){
@@ -1462,19 +1758,27 @@ $('#newchat').onclick=async()=>{
   if(busy) return;
   if(messages.length && !confirm('Start a new chat? Your progress is kept in PROGRESS.md; the tutor picks up from there when you type "continue". Side chats are archived with this chat.')) return;
   dictStop(true);
-  const res=await api('/api/new',{});
+  let res; try{ res=await api('/api/new',{}); }catch(e){ showNotice('No new chat was started. '+NO_SERVER); return; }
   if(!res.ok){ let msg='The chat could not be cleared ('+res.status+').'; try{ msg=(await res.json()).error||msg; }catch(e){} alert(msg); return; }
   messages=[]; renderAll(); buildComposer(); startClock();
   sideThreads=[]; closeSide(); updateSideBtn();
 };
-// Quick commands under an empty chat: the session commands once the course has a plan, setup before.
+// Buttons for the command that fits now: under an empty chat, in a pause and after a session.
+function quickCommands(){
+  if(!COURSE_INFO || busy) return [];
+  const open=!!(planData&&planData.sessions.some(s=>s.state==='doing')), go=['next','Next session'];
+  if(!messages.length) return courseReady?[...(open?[['continue','Continue'],go]:[go]),['review','Review weak spots'],['status','Status']]
+    :[['setup','Set up this course'],['status','Status'],['help','Help']];
+  const p=progressInfo(parseProgress(lastTutorText()));
+  if(p && p.paused) return planWidth()&&$('#plango')?[]:[['continue','Continue '+p.label.toLowerCase()]];   // the open schedule has this button
+  if(p && p.done) return [['next','Next session'],['review','Review weak spots'],['status','Status']];
+  return [];
+}
 function renderChips(){
-  const box=$('#chips'); box.innerHTML='';
-  if(!COURSE_INFO) return;
-  for(const cmd of courseReady?['continue','next','review']:['setup','status','help']){
-    const b=el('button','chip',cmd); b.type='button'; b.dataset.cmd=cmd; b.disabled=busy;
-    b.onclick=()=>sendMessage(cmd,[]); box.appendChild(b);
-  }
+  const box=$('#chips'), list=quickCommands(); box.innerHTML=''; box.hidden=!list.length;
+  list.forEach(([cmd,label],i)=>{
+    const b=el('button','chip'+(i?'':' main'),label); b.type='button'; b.title='Sends “'+cmd+'”'; b.onclick=()=>sendCommand(cmd); box.appendChild(b);
+  });
 }
 
 // ---------- course menu: each course has its own chat, so switching loads that course's page ----------
@@ -1488,8 +1792,8 @@ function unsentText(){
     const o=el('option','',c.name+(c.ready?'':' (not set up)')); o.value=c.id; o.selected=c.id===COURSE; sel.appendChild(o);
   }
   sel.onchange=()=>{
-    if(busy || (unsentText() && !confirm('Your unsent answer in this course will be lost. Switch course?'))){ sel.value=COURSE; return; }
-    const u=new URL(location.href); u.searchParams.set('c',sel.value); location.assign(u.toString());
+    if(busy || (attachments.length && !confirm('The pictures attached to your answer will be lost (the text is kept). Switch course?'))){ sel.value=COURSE; return; }
+    leaving=true; const u=new URL(location.href); u.searchParams.set('c',sel.value); location.assign(u.toString());
   };
 })();
 document.addEventListener('input',e=>{ if(e.target.tagName==='TEXTAREA'){ grow(e.target); updateHint(); if(e.target.id==='single') mcFromText(); } });
@@ -1541,20 +1845,20 @@ try{ const v=parseFloat(localStorage.getItem('tutorFootPx')); if(v>0) document.d
 
 // ---------- slide pictures: enlarge, keep the chat at the bottom, explain a missing one ----------
 let stuck=true;   // was the chat scrolled to the bottom before the last picture arrived?
-logEl.addEventListener('scroll',()=>{ stuck=nearBottom(); });
+logEl.addEventListener('scroll',()=>{ stuck=nearBottom(); showJump(); });
+window.addEventListener('resize',()=>{ if(stuck) toBottom(); else showJump(); });
 function enlargeSlide(e){
   const im=e.target.closest && e.target.closest('img.slideimg'); if(!im) return;
   const cap=im.closest('.slide').querySelector('.slidecap');
-  $('#lbimg').src=im.src; $('#lbimg').alt=im.alt; $('#lbcap').textContent=cap?cap.textContent:im.alt;
-  $('#lightbox').hidden=false;
+  showLightbox(im.src,im.alt,cap?cap.textContent:im.alt);
 }
 logCol.addEventListener('click',enlargeSlide);
-function showLightbox(src,alt,cap){ $('#lbimg').src=src; $('#lbimg').alt=alt; $('#lbcap').textContent=cap; $('#lightbox').hidden=false; }
+function showLightbox(src,alt,cap){ $('#lbimg').src=src; $('#lbimg').alt=alt; $('#lbcap').textContent=cap; showModal('#lightbox',true); }
 logCol.addEventListener('click',e=>{
   const im=e.target.closest && e.target.closest('figure.drawing img'); if(im) showLightbox(im.src,im.alt,im.alt);
 });
 $('#sidelog').addEventListener('click',enlargeSlide);
-$('#lightbox').onclick=()=>{ $('#lightbox').hidden=true; };
+$('#lightbox').onclick=()=>showModal('#lightbox',false);
 // A click on an option line of the tutor's latest message picks it, unless text is being selected there.
 logCol.addEventListener('click',e=>{
   const li=e.target.closest && e.target.closest('li.mcli'); if(!li || busy || e.target.closest('a,img')) return;
@@ -1586,11 +1890,12 @@ document.addEventListener('error',async e=>{
 },true);
 
 document.addEventListener('keydown',e=>{
-  if(!$('#lightbox').hidden){ if(e.key==='Escape'){ e.preventDefault(); $('#lightbox').hidden=true; } return; }
+  if(!$('#lightbox').hidden){ if(e.key==='Escape'||e.key==='Enter'||e.key===' '){ e.preventDefault(); showModal('#lightbox',false); } return; }
   if(!$('#padwrap').hidden){ padKey(e); return; }
   if(!$('#camwrap').hidden){ if(e.key==='Escape'){ e.preventDefault(); closeCam(); } return; }
   if(!$('#fcwrap').hidden){ fcKey(e); return; }
   if(e.key==='Escape' && dict && dict.on){ e.preventDefault(); dictStop(false); return; }
+  if(e.key==='Escape' && !$('#planscrim').hidden){ e.preventDefault(); setPlan(false); return; }
   if(e.key==='Escape' && !askBtn.hidden){ window.getSelection().removeAllRanges(); askBtn.hidden=true; return; }
   if(sideEl.contains(e.target)){
     if(e.key==='Escape') closeSide();
@@ -1608,8 +1913,11 @@ document.addEventListener('keydown',e=>{
 });
 
 // ============================ drawing pad ============================
-const ELEMENTS=['H','C','N','O','F','P','S','Cl','Br','I','B','Be','Na','K','Mg','Ca'];
-const TOOLS=[
+// In a chemistry course the pad draws structures: atoms, bonds, electrons. Elsewhere it is a page to draw on,
+// with labels, pedigree symbols, lines between them, arrows and coloured pens.
+const CHEM=/chem|macromolec/i.test(COURSE);
+const ELEMENTS=CHEM?['H','C','N','O','F','P','S','Cl','Br','I','B','Be','Na','K','Mg','Ca']:['A','a','B','b','X','Y','+','□','■','○','●'];
+const TOOLS=CHEM?[
   ['draw','Atom / bond','Click to place an atom. Drag from an atom to another atom, or to empty space, to make a bond. Click a bond to make it double, then triple.'],
   ['lp','Lone pair ••','Click an atom to add a lone pair. Shift-click removes one.'],
   ['e','Electron •','Click an atom to add one unpaired electron. Shift-click removes one.'],
@@ -1621,9 +1929,17 @@ const TOOLS=[
   ['pen','Pen','Draw freehand for anything the other tools cannot do.'],
   ['move','Move','Drag an atom to move it. Drag empty space to move the whole drawing.'],
   ['erase','Erase','Click an atom, bond, arrow or pen stroke to delete it.'],
+]:[
+  ['pen','Pen','Draw freehand. Use two colours for the two chromosomes of a pair.'],
+  ['draw','Label / symbol','Pick a label or type your own, then click to place it. Drag from one label to another to join them with a line (pedigrees).'],
+  ['arrow','Arrow','Drag from the start to the tip.'],
+  ['move','Move','Drag a label to move it. Drag empty space to move the whole drawing.'],
+  ['erase','Erase','Click a label, line, arrow or pen stroke to delete it.'],
 ];
+if(!CHEM){ $('#ellbl').textContent='Label'; $('#padion').hidden=true; $('#padionlbl').hidden=true; $('#tools').after($('#elements')); }
 const svg=$('#padsvg');
-let pad=newPad(), padTool='draw', padEl='C', padUndo=[], padDrag=null, padFor='', padEdit=-1;
+let pad=newPad(), padTool=TOOLS[0][0], padEl=CHEM?'C':'A', padUndo=[], padDrag=null, padFor='', padEdit=-1;
+let padColour='', padKept=null;   // padKept: the unsaved drawing put aside while an attached one is edited
 
 function padRender(){ svg.innerHTML=padMarkup(pad,{rubber:padDrag&&padDrag.rubber}); $('#padattach').disabled=padEmpty(pad); }
 function padSnap(){ padUndo.push(JSON.stringify(pad)); if(padUndo.length>150) padUndo.shift(); }
@@ -1640,14 +1956,19 @@ function setTool(t){
   for(const b of document.querySelectorAll('#tools .tool')) b.classList.toggle('on',b.dataset.tool===t);
   for(const b of document.querySelectorAll('#elements .tool')) b.classList.toggle('on',t==='draw'&&b.dataset.el===padEl);
   $('#padhint').textContent=TOOLS.find(x=>x[0]===t)[2];
-  svg.style.cursor=t==='move'?'grab':t==='erase'?'not-allowed':'crosshair';
+  $('#colours').hidden=t!=='pen'; if(!CHEM) $('#elements').hidden=t!=='draw';
+  svg.style.cursor=t==='move'?'grab':t==='erase'?'pointer':'crosshair';
 }
 function setElement(v){ padEl=v; setTool('draw'); }
 
 for(const e of ELEMENTS){ const b=el('button','tool',e); b.type='button'; b.dataset.el=e; b.onclick=()=>{ $('#elcustom').value=''; setElement(e); }; $('#elements').appendChild(b); }
-{ const inp=el('input'); inp.id='elcustom'; inp.maxLength=6; inp.placeholder='other'; inp.setAttribute('aria-label','Other element or label');
+{ const inp=el('input'); inp.id='elcustom'; inp.maxLength=CHEM?6:14; inp.placeholder=CHEM?'other':'own text'; inp.setAttribute('aria-label','Other element or label');
   inp.oninput=()=>{ const v=inp.value.trim(); if(v) setElement(v); }; $('#elements').appendChild(inp); }
 for(const [id,label] of TOOLS){ const b=el('button','tool',label); b.type='button'; b.dataset.tool=id; b.onclick=()=>setTool(id); $('#tools').appendChild(b); }
+for(const [id,name,css] of [['','Black','var(--ink)'],['red','Red',PEN_COLOURS.red],['blue','Blue',PEN_COLOURS.blue],['green','Green',PEN_COLOURS.green]]){
+  const b=el('button','swatch'+(id===padColour?' on':'')); b.type='button'; b.title=name; b.setAttribute('aria-label',name+' pen'); b.style.setProperty('--sw',css);
+  b.onclick=()=>{ padColour=id; for(const x of document.querySelectorAll('#colours .swatch')) x.classList.toggle('on',x===b); }; $('#colours').appendChild(b);
+}
 
 svg.addEventListener('pointerdown',e=>{
   if(e.button!==0) return;
@@ -1680,7 +2001,7 @@ svg.addEventListener('pointerdown',e=>{
     else if(w) pad.arrows=pad.arrows.filter(t=>t!==w);
     else if(s) pad.strokes=pad.strokes.filter(t=>t!==s);
   }else if(T==='pen'){
-    padSnap(); const s={id:pad.next++,pts:[[r1(x),r1(y)]]}; pad.strokes.push(s); padDrag={k:'pen',s};
+    padSnap(); const s={id:pad.next++,pts:[[r1(x),r1(y)]]}; if(padColour) s.c=padColour; pad.strokes.push(s); padDrag={k:'pen',s};
   }else if(T==='arrow'){
     padDrag={k:'arrow',x0:x,y0:y};
   }
@@ -1717,7 +2038,7 @@ function padUp(e){
     else if(A){
       const B=hitAtom(pad,x,y);
       if(B && B.id!==A.id){ if(!d.fresh) padSnap(); addBond(A,B); }
-      else if(!B && Math.hypot(x-A.x,y-A.y)>=30){
+      else if(!B && CHEM && Math.hypot(x-A.x,y-A.y)>=30){
         if(!d.fresh) padSnap();
         const step=Math.PI/12, ang=Math.round(Math.atan2(y-A.y,x-A.x)/step)*step;
         const nx=clamp(A.x+Math.cos(ang)*BOND_LEN,16,PAD_W-16), ny=clamp(A.y+Math.sin(ang)*BOND_LEN,16,PAD_H-16);
@@ -1728,7 +2049,7 @@ function padUp(e){
   }else if(d.k==='pen'){
     if(d.s.pts.length<2){ pad.strokes=pad.strokes.filter(s=>s!==d.s); padUndo.pop(); }
   }else if(d.k==='arrow'){
-    if(Math.hypot(x-d.x0,y-d.y0)>=18){ padSnap(); pad.arrows.push({id:pad.next++,x1:r1(d.x0),y1:r1(d.y0),x2:r1(x),y2:r1(y)}); }
+    if(Math.hypot(x-d.x0,y-d.y0)>=18){ padSnap(); pad.arrows.push({id:pad.next++,x1:r1(d.x0),y1:r1(d.y0),x2:r1(x),y2:r1(y),...(CHEM?{}:{plain:true})}); }
   }
   padRender();
 }
@@ -1736,12 +2057,13 @@ svg.addEventListener('pointerup',padUp);
 svg.addEventListener('pointercancel',()=>{ padDrag=null; padRender(); });
 
 function padKey(e){
-  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return;
+  if(e.key==='Escape'){ e.preventDefault(); closePad(); return; }
+  if(/^(INPUT|SELECT)$/.test(e.target.tagName)) return;
   if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='z'){ e.preventDefault(); padUndoOnce(); return; }
   if(e.metaKey||e.ctrlKey||e.altKey) return;
-  if(e.key==='Escape'){ closePad(); return; }
+  if(e.target.tagName==='BUTTON' && (e.key==='Enter'||e.key===' ')) return;   // the focused button acts itself
   if(e.key.length===1 || e.key==='Enter' || e.key==='Backspace') e.preventDefault();
-  const k=e.key.length===1?e.key.toUpperCase():'';
+  const k=CHEM&&e.key.length===1?e.key.toUpperCase():'';
   if(k && ELEMENTS.includes(k)){ $('#elcustom').value=''; setElement(k); }
 }
 
@@ -1760,15 +2082,18 @@ function padPNG(p){
 }
 
 function openPad(part,edit){
+  if(edit===undefined && attachments.length>=MAX_PICTURES){ showNotice('An answer can carry at most '+MAX_PICTURES+' pictures. Remove one first.'); return; }
   dictStop(false);
   padEdit=edit===undefined?-1:edit; padFor=part||'';
-  if(padEdit>=0){ pad=JSON.parse(attachments[padEdit].model); padUndo=[]; }
-  $('#padtitle').textContent=padFor?'Drawing for part ('+padFor+')':'Draw a structure';
+  if(padEdit>=0){ padKept={pad,undo:padUndo}; pad=JSON.parse(attachments[padEdit].model); padUndo=[]; }
+  $('#padtitle').textContent=padFor?'Drawing for part ('+padFor+')':CHEM?'Draw a structure':'Draw';
   $('#padattach').textContent=padEdit>=0?'Save changes':'Attach to answer';
-  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  $('#padion').value=pad.ion; $('#padwrap').hidden=false; setTool(padTool); padRender();
+  $('#padion').value=pad.ion; showModal('#padwrap',true); setTool(padTool); padRender();
 }
-function closePad(){ $('#padwrap').hidden=true; padDrag=null; }
+function closePad(){
+  if(padEdit>=0 && padKept){ pad=padKept.pad; padUndo=padKept.undo; }   // an edit that is not saved leaves nothing behind
+  padKept=null; padEdit=-1; padDrag=null; showModal('#padwrap',false);
+}
 
 $('#padclose').onclick=closePad;
 $('#padundo').onclick=padUndoOnce;
@@ -1777,9 +2102,9 @@ $('#padion').onchange=e=>{ padSnap(); pad.ion=e.target.value; padRender(); };
 $('#padattach').onclick=async()=>{
   if(padEmpty(pad)) return;
   try{
-    const att={png:await padPNG(pad),description:padDescribe(pad),part:padFor,model:JSON.stringify(pad)};
-    if(padEdit>=0) attachments[padEdit]=att; else attachments.push(att);
-    pad=newPad(); padUndo=[]; closePad(); renderAttachments(); updateHint();
+    const att={png:await padPNG(pad),description:padDescribe(pad,!CHEM),part:padFor,model:JSON.stringify(pad)};
+    if(padEdit>=0) attachments[padEdit]=att; else{ attachments.push(att); pad=newPad(); padUndo=[]; }
+    closePad(); renderAttachments(); updateHint();
   }catch(err){ alert('The drawing could not be attached: '+(err.message||err)); }
 };
 
@@ -1802,11 +2127,11 @@ function renderCamState(age){
   setCamState(on,on?'Phone connected. Take the photo on it.':'Waiting for your phone…');
 }
 async function openCam(part){
+  if(attachments.length>=MAX_PICTURES){ showNotice('An answer can carry at most '+MAX_PICTURES+' pictures. Remove one first.'); return; }
   dictStop(false);
   const byPart=parts.length>0&&partMode;
   fillParts($('#campart'),byPart?part:''); $('#camforrow').hidden=!byPart;
-  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  $('#camwrap').hidden=false; setCamState(false,'Loading…');
+  showModal('#camwrap',true); setCamState(false,'Loading…');
   let j;
   try{ j=await (await api('/api/snap')).json(); }
   catch(e){ setCamState(false,'The server is not answering. Is its window still open?'); return; }
@@ -1817,7 +2142,7 @@ async function openCam(part){
   renderCamState(j.phone);
   clearInterval(camTimer); camTimer=setInterval(takeSnaps,1500); takeSnaps();
 }
-function closeCam(){ $('#camwrap').hidden=true; clearInterval(camTimer); camTimer=0; }
+function closeCam(){ showModal('#camwrap',false); clearInterval(camTimer); camTimer=0; }
 async function takeSnaps(){
   if(camTaking) return;
   camTaking=true;
@@ -1827,7 +2152,9 @@ async function takeSnaps(){
     if(open) renderCamState(j.phone);
     if(!j.photos || !j.photos.length) return;
     const part=open&&!$('#camforrow').hidden?$('#campart').value:'';
-    for(const p of j.photos) attachments.push({png:p.png,description:'',part,photo:true});
+    const room=Math.max(0,MAX_PICTURES-attachments.length), out=j.photos.length-room;
+    for(const p of j.photos.slice(0,room)) attachments.push({png:p.png,description:'',part,photo:true});
+    if(out>0) showNotice('An answer can carry at most '+MAX_PICTURES+' pictures, so '+plural(out,'photo')+' could not be attached. Send this answer, then take '+(out===1?'it':'them')+' again.');
     const stick=nearBottom();
     renderAttachments(); updateHint();
     if(open) closeCam();
@@ -1868,21 +2195,21 @@ function clipPictures(dt){
 
 async function pictureData(file){
   if(file.size>50e6) throw new Error('That picture is too large to attach.');
-  const url=URL.createObjectURL(file);
-  try{
-    const img=await new Promise((ok,fail)=>{
-      const i=new Image(); i.onload=()=>ok(i);
-      i.onerror=()=>fail(new Error('This picture cannot be read'+(/hei[cf]/i.test(file.type+file.name)?' here. Export it as JPEG or PNG first.':'.')));
-      i.src=url;
-    });
-    const w=img.naturalWidth, h=img.naturalHeight; if(!w||!h) throw new Error('This picture is empty.');
-    const s=Math.min(1,PICTURE_PX/Math.max(w,h)), c=document.createElement('canvas');
-    c.width=Math.max(1,Math.round(w*s)); c.height=Math.max(1,Math.round(h*s));
-    const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
-    let data=c.toDataURL('image/png');   // sharp text in screenshots
-    for(const q of [0.9,0.8,0.65]) if(data.length*0.75>PICTURE_BYTES) data=c.toDataURL('image/jpeg',q);
-    return data;
-  }finally{ URL.revokeObjectURL(url); }
+  const url=await new Promise((ok,fail)=>{   // a data: address: the page's security policy blocks blob: pictures
+    const f=new FileReader(); f.onload=()=>ok(f.result); f.onerror=()=>fail(new Error('This picture cannot be read.')); f.readAsDataURL(file);
+  });
+  const img=await new Promise((ok,fail)=>{
+    const i=new Image(); i.onload=()=>ok(i);
+    i.onerror=()=>fail(new Error('This picture cannot be read'+(/hei[cf]/i.test(file.type+file.name)?' here. Export it as JPEG or PNG first.':'.')));
+    i.src=url;
+  });
+  const w=img.naturalWidth, h=img.naturalHeight; if(!w||!h) throw new Error('This picture is empty.');
+  const s=Math.min(1,PICTURE_PX/Math.max(w,h)), c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(w*s)); c.height=Math.max(1,Math.round(h*s));
+  const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
+  let data=c.toDataURL('image/png');   // sharp text in screenshots
+  for(const q of [0.9,0.8,0.65]) if(data.length*0.75>PICTURE_BYTES) data=c.toDataURL('image/jpeg',q);
+  return data;
 }
 
 async function addPictures(files,part){
@@ -2140,7 +2467,7 @@ sideLog.addEventListener('scroll',()=>{ sideStuck=sideNearBottom(); });
 // ---------- the grip on the panel's left edge sets its width (remembered) ----------
 const SIDE_MIN=300;
 // Docked next to the chat (wide window), the chat keeps at least 480px; over the chat, the panel may fill the window.
-const sideMax=()=>Math.max(SIDE_MIN, matchMedia('(min-width:1100px)').matches ? innerWidth-480 : innerWidth);
+const sideMax=()=>Math.max(SIDE_MIN, matchMedia('(min-width:1100px)').matches ? innerWidth-480-planWidth() : innerWidth);
 function setSide(px,save){
   if(px===null){
     document.documentElement.style.removeProperty('--side');
@@ -2311,7 +2638,7 @@ async function sideSend(){
   const paint=()=>{
     raf=0; const node=document.getElementById('sidestream'); if(!node) return;
     const body=node.querySelector('.md'), stick=sideNearBottom(), olds=[...body.querySelectorAll('img.slideimg')];
-    body.innerHTML=md(hidePartialSlide(stripProgress(tm.text,true))); reuseSlides(body,olds);
+    body.innerHTML=md(hidePartialSlide(stripProgress(tm.text,true))); reuseSlides(body,olds); decorate(body);
     if(stick) sideToBottom();
   };
   try{
@@ -2319,10 +2646,11 @@ async function sideSend(){
     await readEvents(res,ev=>{
       if(ev.type==='thread'){ th.id=ev.thread.id; th.time=ev.thread.time; }
       else if(ev.type==='text'){ tm.text+=ev.delta; status(''); if(!raf) raf=requestAnimationFrame(paint); }
+      else if(ev.type==='replace'){ tm.text=ev.text; if(!raf) raf=requestAnimationFrame(paint); }
       else if(ev.type==='status') status(ev.text);
       else if(ev.type==='error') tm.error=ev.message;
     });
-  }catch(e){ tm.error=tm.error||('Connection problem: '+(e.message||e)+' Is the server window still open?'); }
+  }catch(e){ tm.error=tm.error||whyFailed(e); }
   if(raf) cancelAnimationFrame(raf);
   tm.text=tm.text.trim();
   if(!tm.text && !tm.error) tm.error='The tutor sent no reply.';
@@ -2343,7 +2671,7 @@ async function sideSend(){
 async function deleteSide(t){
   if(!confirm('Delete this side chat?')) return;
   if(t.id){
-    const res=await api('/api/side/delete',{id:t.id});
+    let res; try{ res=await api('/api/side/delete',{id:t.id}); }catch(e){ alert('It was not deleted. '+NO_SERVER); return; }
     if(!res.ok){ let msg='It could not be deleted ('+res.status+').'; try{ msg=(await res.json()).error||msg; }catch(e){} alert(msg); return; }
   }
   sideThreads=sideThreads.filter(x=>x!==t);
@@ -2370,7 +2698,7 @@ $('#sidebtn').onclick=()=>{ sideAt==='list'?closeSide():openSide('list'); };
 $('#sideback').onclick=()=>openSide('list');
 $('#sideclose').onclick=closeSide;
 $('#sidesend').onclick=sideSend;
-$('#sidestop').onclick=()=>api('/api/side/stop',{});
+$('#sidestop').onclick=()=>{ api('/api/side/stop',{}).catch(()=>{}); };
 
 // ============================ focus timer ============================
 // The clock runs for the question in the tutor's latest message (one with a progress marker whose "expect"
@@ -2430,10 +2758,22 @@ function setTitle(t){ const want=phoneOpen?'📱 Put your phone down':t||BASE_TI
 // The server rings the Mac; the page shows how long the phone has been out, then a short summary.
 // The first key press or click in the page ends the phone time. The poll also tells the server
 // that the page is open, which it needs before it counts a phone check or turns on the Study Focus.
-let phoneOpen=null, phoneUntil=0, phoneBack=false;
+let phoneOpen=null, phoneUntil=0, phoneBack=false, misses=0;
+function setOffline(text,reload){ $('#offline').hidden=!text; if(text) setText($('#offlinetext'),text); $('#offlinego').hidden=!reload; }
+$('#offlinego').onclick=()=>{ saveDraft(); location.reload(); };
+// The server was started again, so this page's token is no longer valid: load the page anew (what was typed is
+// kept), or offer it when that would lose a picture or close a dialog.
+function pageIsOld(){
+  let last=0; try{ last=+sessionStorage.getItem('tutorReloaded')||0; }catch(e){}
+  if(busy || attachments.length || overlayOpen() || Date.now()-last<60000){ setOffline(OLD_PAGE,true); return; }
+  try{ sessionStorage.setItem('tutorReloaded',String(Date.now())); }catch(e){ setOffline(OLD_PAGE,true); return; }
+  saveDraft(); location.reload();
+}
 async function pollPhone(){
   let s;
-  try{ const r=await api('/api/phone'); if(!r.ok) return; s=await r.json(); }catch(e){ return; }
+  try{ const r=await api('/api/phone'); if(r.status===403){ pageIsOld(); return; } if(!r.ok) return; s=await r.json(); }
+  catch(e){ if(++misses>=2) setOffline(NO_SERVER+' What you type here is kept.'); return; }
+  misses=0; setOffline('');
   if(s.snaps && !document.hidden) takeSnaps();
   const was=phoneOpen; phoneOpen=s.open||null;
   if(phoneOpen){
@@ -2456,7 +2796,7 @@ function renderPhone(){
 }
 pollPhone(); setInterval(pollPhone,5000);
 
-// Time on the session in the progress bar, and a note once it passes 90 min (again every 30 min).
+// Time on the session in the progress bar, and one note per session once it passes 90 min.
 function renderPace(){
   const t=$('#progtime'), w=$('#progpace'), note=$('#pacenote');
   const m=pace&&progNow&&String(pace.session)===progNow.session?paceMinutes(pace,Date.now()):null;
@@ -2465,12 +2805,12 @@ function renderPace(){
   setText(t,' · '+fmtMinutes(m)); t.classList.toggle('late',timed&&m>=FOCUS.long);
   setText(w,fmtMinutes(m)+(pace.open?' so far':progNow.paused?' so far · paused':' in all')+
     (timed?(behind>=5?' · ~'+fmtMinutes(behind)+' behind the '+FOCUS.plan+'-min plan':' · on pace'):''));
-  const k=timed&&m>=FOCUS.long?Math.floor((m-FOCUS.long)/FOCUS.longEvery):-1, key=pace.session+':'+k;
+  const k=timed&&m>=FOCUS.long?0:-1, key=pace.session+':'+k;
   let seen=paceDismissed.has(key);
   try{ seen=seen||localStorage.getItem('tutorPace:'+COURSE+':'+key)==='1'; }catch(e){}
   if(k<0||seen){ note.hidden=true; return; }
-  setText($('#pacetext'),'Over '+fmtMinutes(FOCUS.long+k*FOCUS.longEvery)+' on '+progNow.label+
-    ' (plan: 60 to 90 min). Finish this chunk, then ask the tutor to save a resume point.');
+  setText($('#pacetext'),'Over '+fmtMinutes(FOCUS.long)+' on '+progNow.label+
+    ' (plan: 60 to 90 min). You can finish this chunk and ask the tutor to save a resume point. This is shown once per session.');
   if(note.hidden||note.dataset.key!==key){ note.hidden=false; note.dataset.key=key; chime(); }
 }
 
@@ -2542,7 +2882,7 @@ setInterval(()=>{
 // 'name' shows the name (draw the structure). Each direction has its own score.
 const fcWrap=$('#fcwrap'), fcBody=$('#fcbody'), fcDialog=fcWrap.querySelector('.fc');
 const FC_LEVELS=['again','learning','known'];
-let fcDecks=null, fcStats={}, fcDeck=null, fcRound=null, fcReturn=null;
+let fcDecks=null, fcStats={}, fcDeck=null, fcRound=null;
 let fcOpt={deck:'',set:'all',side:'pic',order:'weak',count:'20'};
 try{ Object.assign(fcOpt,JSON.parse(localStorage.getItem('tutorCards')||'{}')); }catch(e){}
 function fcSave(){ try{ localStorage.setItem('tutorCards',JSON.stringify(fcOpt)); }catch(e){} }
@@ -2600,7 +2940,7 @@ function fcPic(card,alt){
 function fcSlide(src){
   $('#lbimg').src=slideSrc(src.pdf,src.page); $('#lbimg').alt=src.label||('Page '+src.page);
   $('#lbcap').textContent=(src.label||'Page '+src.page)+' · '+src.pdf.split('/').pop().replace(/\.pdf$/i,'')+', page '+src.page;
-  $('#lightbox').hidden=false;
+  showModal('#lightbox',true);
 }
 
 function fcBack(card){
@@ -2642,6 +2982,7 @@ function fcRenderSetup(){
     }
     opts.append(el('span','lbl',label),g);
   };
+  fcOpt.deck=fcDeck.id;
   if(fcDecks.length>1) row('Deck','deck',fcDecks.map(d=>[d.id,d.title||d.id]));
   row('Cards','set',[['all','All ('+fcPool('all').length+')'],
     ...(fcDeck.sets||[]).map(s=>[s.id,s.label+' ('+fcPool(s.id).length+')']),['weak','Weak ('+weak+')',!weak]]);
@@ -2742,8 +3083,7 @@ function fcRenderDone(){
 
 async function fcOpen(){
   dictStop(false);
-  if(!fcWrap.contains(document.activeElement)) fcReturn=document.activeElement;
-  fcWrap.hidden=false; fcFocus();
+  showModal('#fcwrap',true); fcFocus();
   if(fcRound){ fcRenderCard(); return; }   // a round left open goes on where it stopped
   fcBody.innerHTML=''; fcBody.appendChild(el('div','hint','Loading the cards…'));
   try{
@@ -2761,10 +3101,7 @@ async function fcOpen(){
   fcDeck=fcDecks.find(d=>d.id===fcOpt.deck)||fcDecks[0];
   fcRenderSetup();
 }
-function fcClose(){
-  fcWrap.hidden=true;
-  if(fcReturn&&document.contains(fcReturn)&&fcReturn!==document.body) fcReturn.focus({preventScroll:true});
-}
+function fcClose(){ showModal('#fcwrap',false); }
 
 function fcKey(e){
   if(e.key==='Escape'){ e.preventDefault(); fcClose(); return; }
@@ -2780,20 +3117,132 @@ $('#fcclose').onclick=fcClose;
 $('#fcsetup').onclick=fcRenderSetup;
 fcWrap.addEventListener('click',e=>{ if(e.target===fcWrap) fcClose(); });
 
+// ============================= schedule panel =============================
+// The days come from study/schedule.json, what is done from PROGRESS.md (the server reads both). It is
+// fetched again after every reply, when the page gets the focus back and every two minutes.
+const PLAN_WIDE=matchMedia('(min-width:1000px)');
+let planData=null, planError='', planShown='', planPast=false;
+const planWidth=()=>!$('#plan').hidden&&PLAN_WIDE.matches?296:0;
+function planChoice(){ try{ return localStorage.getItem('tutorPlanOpen'); }catch(e){ return null; } }
+function setPlan(open,save){
+  const stick=nearBottom();
+  $('#plan').hidden=!open; $('#planscrim').hidden=!open||PLAN_WIDE.matches; document.body.classList.toggle('planopen',open);
+  $('#planbtn').setAttribute('aria-expanded',String(open));
+  if(save && PLAN_WIDE.matches) try{ localStorage.setItem('tutorPlanOpen',open?'1':'0'); }catch(e){}
+  renderChips(); if(stick) requestAnimationFrame(toBottom);
+}
+// Open next to the chat unless the student closed it; on a narrow window it opens over the chat, on request.
+function planDefault(){ const c=planChoice(); setPlan(PLAN_WIDE.matches && (c==='1' || (c===null && !!(planData&&planData.schedule)))); }
+$('#planbtn').onclick=()=>setPlan($('#plan').hidden,true);
+$('#planclose').onclick=()=>{ setPlan(false,true); $('#planbtn').focus(); };
+$('#planscrim').onclick=()=>setPlan(false);
+PLAN_WIDE.addEventListener('change',planDefault);
+
+async function loadPlan(){
+  const first=!planData&&!planError;
+  try{
+    const r=await api('/api/schedule');
+    if(r.status===404) planError='Restart the app to see the schedule: close its window and double-click start.command.';
+    else if(r.ok){ planData=await r.json(); planError=planData.error||''; }
+    else return;
+  }catch(e){ return; }
+  renderPlan(); if(first) planDefault();
+}
+// A session counts as running while its last message is under 2 h old and it is not paused or done.
+function sessionRuns(){ return !!(progNow && !progNow.paused && !progNow.done && pace && pace.open && Date.now()-Date.parse(pace.last||'')<120*MIN); }
+
+function planItem(x){
+  const row=el('div','pit '+(x.clear?(x.open?'done open':'done'):x.state==='doing'?'doing':'todo')+(x.late?' due':'')), name=el('div','ptt',x.title||'(not in PROGRESS.md)');
+  const word=x.state==='doing'?'in progress':x.late?'not done yet':x.state==='skipped'?'skipped':'';
+  const sub=el('span','pwh'); if(word) sub.appendChild(el('span','pst',word)); if(word&&x.where) sub.append(' · '); if(x.where) sub.append(x.where);
+  if(sub.childNodes.length) name.appendChild(sub);
+  const mark=el('span','pic',x.clear?'✓':''); mark.setAttribute('role','img');
+  mark.setAttribute('aria-label',x.clear?(x.open?'Taught, practice open':'Done'):x.state==='doing'?'In progress':'Not started');
+  row.append(mark,el('span','pid',x.id),name); return row;
+}
+function planDay(d){
+  const box=el('div','pday '+(d.when==='today'?'today':d.items.some(x=>x.late)?'slip':'')), head=el('div','pdate',(d.when==='today'?'Today · ':'')+fmtDay(d.date));
+  if(d.items.some(x=>x.late)) head.appendChild(el('span','','· to catch up'));
+  box.append(head,...d.items.map(planItem)); return box;
+}
+function renderPlan(){
+  const body=$('#planbody'), pill=$('#planpill');
+  if(!planData || planError){ pill.hidden=true; body.innerHTML=''; planShown=''; if(planError) body.appendChild(el('div','pnote',planError)); return; }
+  const s=scheduleInfo(planData,studyDay(Date.now())), w=scheduleWords(s), go=courseReady&&!busy&&!sessionRuns()?s.next:null;
+  const key=JSON.stringify([s,go&&go.id,courseReady]); if(key===planShown) return; planShown=key; requestAnimationFrame(renderChips);
+  pill.hidden=!w; if(w){ pill.textContent=w.pill; pill.className='pill '+w.tone; }
+  body.innerHTML='';
+  if(w){
+    const c=el('div','pcard '+w.tone); c.append(el('div','phead',w.head));
+    const facts=[w.day,w.exam].filter(Boolean).join(' · '); if(facts) c.appendChild(el('div','psub',facts[0].toUpperCase()+facts.slice(1)));
+    const bar=el('div','pbar'), fill=el('i'), mark=el('b'); fill.style.width=100*s.done/s.total+'%'; mark.style.left='calc('+100*s.expected/s.total+'% - 1px)';
+    bar.append(fill,mark); bar.title=s.done+' of '+s.total+' done. By the end of yesterday the plan had '+s.expected+'.';
+    const keyRow=el('div','pkey'); keyRow.append(el('span','',s.done+' of '+s.total+' done'),el('span','','plan: '+s.expected+' before today'));
+    c.append(bar,keyRow);
+    if(w.pace) c.appendChild(el('div','',w.pace));
+    if(s.open.length) c.appendChild(el('div','psub','✓ outlined: taught, but exercises or the exit check are still open ('+andList(s.open)+').'));
+    body.appendChild(c);
+  }
+  if(go){
+    const b=el('button','primary',(go.state==='doing'?'Continue ':'Start ')+sessionName(go.id)); b.id='plango'; b.type='button';
+    b.onclick=()=>{ if(!PLAN_WIDE.matches) setPlan(false); sendCommand(sessionCommand(go)); }; body.appendChild(b);
+  }
+  if(!s.dated){
+    body.appendChild(el('div','pnote',s.items.length?'No dates yet. Ask the tutor for them, for example: “make a schedule, one session a day from tomorrow”.':'No sessions yet. Type setup and the tutor makes the study plan.'));
+    body.append(...s.items.map(planItem)); return;
+  }
+  const past=s.days.filter(d=>d.when==='past'&&!d.items.some(x=>x.late)), rest=s.days.filter(d=>!past.includes(d));
+  if(past.length){
+    const d=el('details'); d.open=planPast; d.ontoggle=()=>{ planPast=d.open; };
+    d.append(el('summary','',plural(past.length,'earlier day')+', all done'),...past.map(planDay)); body.appendChild(d);
+  }
+  body.append(...rest.map(planDay));
+  const end=el('div','pend'), line=(b,x)=>{ const d=el('div'); d.append(el('b','',b),' · '+x); end.appendChild(d); };
+  for(const a of s.after) line([a.from,a.to].filter(Boolean).map(fmtDay).join(' to '),a.text);
+  if(s.exam) line(fmtDay(s.exam),'exam');
+  if(end.childNodes.length) body.appendChild(end);
+}
+window.addEventListener('focus',loadPlan);
+setInterval(()=>{ if(!document.hidden) loadPlan(); },120000);
+
 // =============================== start ===============================
+// The chat as the server has it. While a reply is being written (the page was reloaded in the middle of one)
+// this runs again every 1.5 s: it adds what is new and leaves the rest, and the place on the page, alone.
+let stateShown=false, liveNode=null;
+function showMessages(list){
+  const same=stateShown && list.length>=messages.length && messages.every((m,i)=>m.role===list[i].role&&(m.time||'')===(list[i].time||''));
+  if(!same){ messages=list; renderAll(); return; }
+  const from=messages.length, stick=nearBottom(); let last=null; messages=list;
+  for(let i=from;i<list.length;i++) last=addMessage(list[i],i);
+  if(last && last.classList.contains('tutor')){
+    if(liveNode){ reuseSlides(last,[...liveNode.querySelectorAll('img.slideimg')]); liveNode.remove(); if(reading===liveNode) reading=last; }
+    else reading=last;
+    if(stick) toBottom();
+  }
+}
 async function loadState(){
   let s;
-  try{ s=await (await api('/api/state')).json(); }
-  catch(e){ setStatus('The server is not answering. Is its window still open?'); return; }
-  messages=s.messages||[]; pace=s.pace||null; courseReady=!!s.ready; $('#fcbtn').hidden=!s.decks; renderChips();
+  try{ const r=await api('/api/state'); if(r.status===403){ pageIsOld(); return; } if(!r.ok) throw 0; s=await r.json(); }
+  catch(e){ setStatus(NO_SERVER+' Trying again…'); setTimeout(loadState,3000); return; }
+  pace=s.pace||null; courseReady=!!s.ready; $('#fcbtn').hidden=!s.decks;
   showProgress(s.progress);
-  renderAll();
+  showMessages(s.messages||[]); stateShown=true;
   if(s.busy){            // a reply is still being written (for example after a page reload)
     setBusy(true); setStatus(s.status||'The tutor is answering…');
-    if(s.partial){ logCol.appendChild(msgEl({role:'tutor',text:s.partial},messages.length)); toBottom(); }
+    if(s.partial){
+      const stick=nearBottom();
+      if(!liveNode){ liveNode=msgEl({role:'tutor',text:''},messages.length); logCol.appendChild(liveNode); reading=liveNode; }
+      const body=liveNode.querySelector('.md'), olds=[...body.querySelectorAll('img.slideimg')];
+      body.innerHTML=md(hidePartialSlide(stripProgress(s.partial,true))); reuseSlides(body,olds); decorate(body);
+      if(stick) toBottom(); else showJump();
+    }
     setTimeout(loadState,1500);
-  }else{ setStatus(''); setBusy(false); buildComposer(); startClock(); }
+  }else{
+    if(liveNode){ liveNode.remove(); liveNode=null; }
+    setStatus(''); setBusy(false); buildComposer(); restoreDraft(); startClock(); renderPlan();
+  }
 }
+setStatus('Loading…'); loadPlan();
 loadState();
 loadSide();
 </script>

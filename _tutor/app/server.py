@@ -23,12 +23,14 @@ Answers can also carry screenshots (pasted or dropped into the page) and dictate
 browser's speech recognition); a reply with dictated text gets a one-line [dictated] tag.
 Multiple-choice options in a tutor message are buttons the student clicks, and the tutor's marks
 come in a ```grade block that the page shows as cards (points 7 and 8 of TUTOR_NOTE).
+Schedule: which session on which day, from <course>/study/schedule.json, next to the session table of
+PROGRESS.md; the page shows it in the panel on the left and works out who is ahead or behind.
 Flashcards: decks in <course>/study/app/cards/*.json, practised in the page and self-graded; the
 scores are kept in <course>/study/app/data/cards.json. The tutor does not see them.
 
 Start:  python3 _tutor/app/server.py        (or double-click start.command)
 Options: --no-open (do not open the browser), --course NAME (open that course first),
-         TUTOR_PORT=8765, TUTOR_MODEL=<model>, TUTOR_SEMESTER=<semester folder>
+         TUTOR_PORT=8765, TUTOR_MODEL=<model> (default claude-opus-5-6), TUTOR_SEMESTER=<semester folder>
          --lan (also reachable from a phone on the same Wi-Fi; other devices need the
          printed URL with its secret token, which changes on every start)
          --no-phone (no phone listener), TUTOR_PHONE_PORT=8766
@@ -73,6 +75,7 @@ HOST = "0.0.0.0" if LAN else "127.0.0.1"
 TOKEN = secrets.token_urlsafe(24)  # the page gets it; every /api call must send it back
 MAX_BODY = 16 * 1024 * 1024
 MAX_IMAGE = 6 * 1024 * 1024  # a drawing (PNG), a phone photo (JPEG) or a pasted screenshot
+MAX_PICTURES = 6  # pictures per answer; index.html has the same number
 DRAWING_NAME = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{8}\.(png|jpg)$")
 IMAGE_TYPES = {"png": "image/png", "jpg": "image/jpeg"}
 CARD_NAME = re.compile(r"^[a-z0-9-]{1,60}$")  # a deck or card id, also its picture's file name
@@ -80,6 +83,9 @@ COURSE_ID = re.compile(r"^[a-z0-9-]{1,80}$")
 ALLOWED_HOSTS = set()
 ALLOWED_ORIGINS = set()
 
+# The model that teaches (main chat and side chats). Named in full: the CLI's "opus" alias can mean an older one.
+MODEL = os.environ.get("TUTOR_MODEL") or "claude-opus-5-6"
+EFFORT = "high"  # how much the tutor thinks: low, medium, high, xhigh or max
 TOOLS = "Read,Edit,Write,Glob,Grep"  # file tools; Bash is added only for materials.py (see tutor_settings)
 SIDE_TOOLS = "Read,Glob,Grep"  # a side chat reads but never writes, so PROGRESS.md stays the main chat's
 SIDE_CONTEXT_CHARS = 60000  # how much of the main chat a side chat gets, from the end
@@ -524,6 +530,84 @@ def last_course():
 def remember_course(course):
     if last_course() != course.id:
         write_json(APP_STATE_FILE, {"last": course.id})
+
+
+# ----------------------------------------------------------------- schedule
+# study/schedule.json says which session belongs to which day:
+#   {"note": "...", "exam": "2027-01-11", "days": {"2026-12-20": ["2", "3"], ...},
+#    "after": [{"from": "2027-01-05", "to": "2027-01-10", "text": "Mock exam"}]}
+# What is done is never written there: it comes from the session table of PROGRESS.md, which the
+# tutor keeps. The page compares the two (scheduleInfo in index.html).
+
+TABLE_RULE = re.compile(r"^\|?[\s:|-]*-[\s:|-]*\|?$")
+ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def table_cells(line):
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
+def session_state(status):
+    """What a Status cell of PROGRESS.md means for the schedule: todo, doing, done, skipped, or out
+    (not part of the course). Teaching done counts as done; see session_rows for what is still open."""
+    s = re.sub(r"[*_`]", "", status).strip().lower()
+    if s.startswith(("not studied", "not needed", "dropped", "removed", "cancelled")):
+        return "out"
+    if s.startswith(("in progress", "started", "paused", "running", "partly")):
+        return "doing"
+    if s.startswith("skipped"):
+        return "skipped"
+    if s.startswith(("done", "taught", "teaching done", "mastered", "complete", "finished", "read-through",
+                     "read through", "covered", "passed", "closed")):
+        return "done"
+    return "todo"
+
+
+def session_rows(text):
+    """The session table of PROGRESS.md as a list of {id, title, state, open}. open: the session was
+    taught, but its exercises or exit check are still to do."""
+    lines = text.splitlines()
+    for i in range(len(lines) - 1):
+        if not lines[i].lstrip().startswith("|") or not TABLE_RULE.match(lines[i + 1].strip()):
+            continue
+        head = [h.lower() for h in table_cells(lines[i])]
+        if "session" not in head or "status" not in head:
+            continue
+        title_at, status_at, rows = head.index("session"), head.index("status"), []
+        for line in lines[i + 2:]:
+            if not line.lstrip().startswith("|"):
+                break
+            cells = table_cells(line)
+            if len(cells) <= max(title_at, status_at) or not cells[0]:
+                continue
+            state, status = session_state(cells[status_at]), cells[status_at].lower()
+            rows.append({"id": cells[0], "title": re.sub(r"[*_`]", "", cells[title_at]), "state": state,
+                         "open": state == "done" and ("not mastered" in status or "todo" in status)})
+        return rows
+    return []
+
+
+def load_schedule(c):
+    """What the page's schedule panel gets: the days (or None without a schedule) and the sessions."""
+    try:
+        sessions = session_rows((c.root / "study" / "PROGRESS.md").read_text("utf-8", "replace"))
+    except OSError:
+        sessions = []
+    path = c.root / "study" / "schedule.json"
+    if not path.is_file():
+        return {"schedule": None, "sessions": sessions}
+    saved = read_json(path)
+    raw = saved.get("days") if saved else None
+    if not isinstance(raw, dict):
+        return {"schedule": None, "sessions": sessions,
+                "error": "study/schedule.json cannot be read. Ask the tutor to repair it."}
+    days = [{"date": day, "items": [str(x) for x in raw[day]]} for day in sorted(raw)
+            if ISO_DAY.match(day) and isinstance(raw[day], list)]
+    day_or_blank = lambda v: v if isinstance(v, str) and ISO_DAY.match(v) else ""
+    after = [{"from": day_or_blank(x.get("from")), "to": day_or_blank(x.get("to")), "text": str(x.get("text") or "")}
+             for x in (saved.get("after") if isinstance(saved.get("after"), list) else []) if isinstance(x, dict)]
+    return {"sessions": sessions, "schedule": {"days": days, "after": after, "note": str(saved.get("note") or ""),
+                                               "exam": day_or_blank(saved.get("exam"))}}
 
 
 # --------------------------------------------------------------- flashcards
@@ -1365,11 +1449,10 @@ def start_phone_listener():
         APP_DATA.mkdir(parents=True, exist_ok=True)
         PHONE_KEY_FILE.write_text(PHONE_KEY + "\n", "utf-8")
     try:
-        server = ThreadingHTTPServer(("0.0.0.0", PHONE_PORT), PhoneHandler)
+        server = QuietServer(("0.0.0.0", PHONE_PORT), PhoneHandler)
     except OSError as exc:
         print("WARNING: phone alerts and the phone camera are off: port %d is in use (%s)." % (PHONE_PORT, exc))
         return
-    server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
     phone_listening[0] = True
     base = "http://%s:%d/phone?k=%s&e=" % (local_name(), PHONE_PORT, PHONE_KEY)
@@ -1406,7 +1489,9 @@ def tutor_settings(side):
     """Permission rules for the tutor process: read anything in the semester folder (the kit in
     _tutor, shared books); the main tutor may also run materials.py, convert decks to PDF with
     LibreOffice, and update STUDENT.md.
-    Nothing else outside the course folder, and no other shell command."""
+    Nothing else outside the course folder, and no other shell command.
+    switchModelsOnFlag: when the model's safeguards flag a message, the CLI has another model answer
+    it (for biology on Opus 5.6 that is Opus 5) instead of ending the turn with a refusal."""
     allow = ["Read(/%s/**)" % SEMESTER.as_posix()]
     if not side:
         if MATERIALS.is_file():
@@ -1414,7 +1499,13 @@ def tutor_settings(side):
         if shutil.which("soffice"):  # LibreOffice: a .pptx or .ppt deck becomes a PDF the app can show
             allow.append("Bash(soffice --headless --convert-to pdf *)")
         allow.append("Edit(/%s)" % STUDENT_FILE.as_posix())
-    return json.dumps({"permissions": {"allow": allow}})
+    return json.dumps({"permissions": {"allow": allow}, "switchModelsOnFlag": True})
+
+
+def model_name(model):
+    """claude-opus-5-6 -> Opus 5.6"""
+    family, _, version = str(model or "").replace("claude-", "").partition("-")
+    return ("%s %s" % (family.capitalize(), version.replace("-", "."))).strip() or "another model"
 
 
 def describe_tool(name, args):
@@ -1591,16 +1682,19 @@ def run_claude(c, prompt, emit, state, session_id, note, tools, mode, side):
                "--permission-mode", mode, "--permission-prompts", "none",
                "--strict-mcp-config", "--disable-slash-commands",
                "--append-system-prompt", note]
-        if os.environ.get("TUTOR_MODEL"):
-            cmd += ["--model", os.environ["TUTOR_MODEL"]]
+        cmd += ["--model", MODEL, "--effort", EFFORT]
         if session_id:
             cmd += ["--resume", session_id]
+        start, starts = 0, {}  # where in the partial text the current message, and each message id, began
         proc = subprocess.Popen(cmd, cwd=str(c.root), env=clean_env(), stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 text=True, encoding="utf-8", errors="replace", bufsize=1)
         state["proc"] = proc
+        if state["stopped"]:  # Stop was pressed while the CLI was starting
+            proc.terminate()
         stderr_text = []
-        threading.Thread(target=lambda: stderr_text.append(proc.stderr.read()), daemon=True).start()
+        errors = threading.Thread(target=lambda: stderr_text.append(proc.stderr.read()), daemon=True)
+        errors.start()
         try:
             proc.stdin.write(prompt)
             proc.stdin.close()
@@ -1612,12 +1706,16 @@ def run_claude(c, prompt, emit, state, session_id, note, tools, mode, side):
                 msg = json.loads(line)
             except ValueError:
                 continue
+            if not isinstance(msg, dict):
+                continue
             kind = msg.get("type")
             if kind == "system" and msg.get("subtype") == "init":
                 session_id = msg.get("session_id") or session_id
             elif kind == "stream_event" and not msg.get("parent_tool_use_id"):
                 event = msg.get("event") or {}
                 etype = event.get("type")
+                if etype == "message_start":
+                    start = len(state["partial"])
                 if etype == "message_start" and not state["partial"]:
                     state["status"] = "Thinking…"
                     emit({"type": "status", "text": state["status"]})
@@ -1632,7 +1730,18 @@ def run_claude(c, prompt, emit, state, session_id, note, tools, mode, side):
                         state["partial"] += delta["text"]
                         state["status"] = ""
                         emit({"type": "text", "delta": delta["text"]})
+            elif kind == "system" and msg.get("subtype") == "model_refusal_fallback" \
+                    and msg.get("scope") != "local":
+                # The safeguards flagged the message and another model answers it: drop the text the
+                # CLI took back and say who answers. The next message goes to MODEL again.
+                cut = min([starts[u] for u in msg.get("retracted_message_uuids") or [] if u in starts],
+                          default=len(state["partial"]))
+                note_text = "*[%s's safeguards flagged this message, so the app switched to %s for this reply.]*" % (
+                    model_name(msg.get("original_model")), model_name(msg.get("fallback_model")))
+                state["partial"] = (state["partial"][:cut].rstrip() + "\n\n" + note_text).lstrip()
+                emit({"type": "replace", "text": state["partial"]})
             elif kind == "assistant" and not msg.get("parent_tool_use_id"):
+                starts[msg.get("uuid")] = start
                 for block in (msg.get("message") or {}).get("content") or []:
                     if block.get("type") == "tool_use":
                         state["status"] = describe_tool(block.get("name", ""), block.get("input") or {})
@@ -1641,13 +1750,20 @@ def run_claude(c, prompt, emit, state, session_id, note, tools, mode, side):
                 session_id = msg.get("session_id") or session_id
                 final = msg.get("result") or ""
                 if msg.get("is_error"):
-                    error = str(final or msg.get("subtype") or "The tutor reported an error.")
+                    error = str(final or "; ".join(str(e) for e in msg.get("errors") or []) or msg.get("subtype")
+                                or "The tutor reported an error.")
         code = proc.wait()
+        errors.join(timeout=5)
+        if code != 0 and LOST_SESSION in "".join(stderr_text):
+            error = LOST_SESSION
         if code != 0 and not error and not state["stopped"]:
             tail = "".join(stderr_text).strip()[-600:]
             error = "The tutor process stopped (exit %s). %s" % (code, tail)
-    except (OSError, RuntimeError) as exc:
-        error = str(exc)
+    except Exception as exc:  # whatever went wrong, the course must not stay "busy"
+        error = str(exc) if isinstance(exc, (OSError, RuntimeError)) else "The app stumbled over the tutor's reply (%s: %s)." % (
+            type(exc).__name__, exc)
+        if state["proc"] and state["proc"].poll() is None:
+            state["proc"].terminate()
 
     text = state["partial"].strip()
     if not text and not error:
@@ -1656,14 +1772,38 @@ def run_claude(c, prompt, emit, state, session_id, note, tools, mode, side):
             emit({"type": "text", "delta": text})
     if state["stopped"]:
         text = (text + "\n\n*[stopped]*").strip()
+        emit({"type": "replace", "text": text})
         error = None
     return text, session_id, error
 
 
+LOST_SESSION = "No conversation found"  # the CLI's error when it no longer has the session to resume
+FRESH_COMMAND = re.compile(r"(next|session\s+\d+|checkpoint|mock\s+exam)[.!]?", re.I)
+
+
+def starts_fresh(prompt):
+    """True when the student's message is a command that begins a new session (next, session N,
+    checkpoint, mock exam), not counting the [timer: ...] / [dictated...] lines in front."""
+    lines = [l.strip() for l in prompt.strip().splitlines()]
+    while lines and (not lines[0] or lines[0].startswith(("[timer:", "[dictated"))):
+        lines.pop(0)
+    return len(lines) == 1 and bool(FRESH_COMMAND.fullmatch(lines[0]))
+
+
 def run_turn(c, prompt, emit):
-    """Run one turn of a course's main chat and stream it with emit()."""
-    text, session_id, error = run_claude(c, prompt, emit, c.live, c.store.session_id,
+    """Run one turn of a course's main chat and stream it with emit(). A command that begins a new
+    session starts the CLI without --resume, so the tutor's context is fresh; the chat on screen
+    stays, and the new session id is saved as usual."""
+    resume = None if starts_fresh(prompt) else c.store.session_id
+    text, session_id, error = run_claude(c, prompt, emit, c.live, resume,
                                          TUTOR_NOTE, TOOLS, "acceptEdits", False)
+    if resume and not text and LOST_SESSION in (error or ""):
+        # The CLI deletes sessions after some weeks. PROGRESS.md has the state, so start a new one.
+        last = [m for m in c.store.messages[:-1] if m.get("role") == "tutor"][-1:]
+        if last:
+            prompt = ("[The earlier conversation is no longer stored. PROGRESS.md has the student's state. "
+                      "Your last message was:]\n\n%s\n\n[The student's reply:]\n%s" % (last[0].get("text") or "", prompt))
+        text, session_id, error = run_claude(c, prompt, emit, c.live, None, TUTOR_NOTE, TOOLS, "acceptEdits", False)
     msg = None
     if text:
         msg = c.store.add("tutor", text)
@@ -1779,6 +1919,16 @@ def page_html():
         .replace("__COURSES__", script_json(listed)).replace("__LAST_COURSE__", script_json(last_course()))
 
 
+class QuietServer(ThreadingHTTPServer):
+    """A browser that leaves a page, or drops a picture it no longer needs, closes the connection
+    early. That is normal, so it is not printed as an error in the student's window."""
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
+            super().handle_error(request, client_address)
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "TutorApp"
     gone = False  # set when the browser closed the stream
@@ -1871,6 +2021,8 @@ class Handler(BaseHTTPRequestHandler):
                                     "partial": c.live["partial"], "status": c.live["status"],
                                     "course": c.name, "ready": c.ready(), "decks": len(load_decks(c)),
                                     "progress": c.read_progress(), "pace": c.pace})
+        if path == "/api/schedule":
+            return self._json(200, load_schedule(c))
         if path == "/api/phone":
             return self._json(200, phone_status(c))
         if path == "/api/snap":
@@ -1946,9 +2098,10 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/api/stop", "/api/side/stop"):
             state = c.live if path == "/api/stop" else c.side_live
             proc = state["proc"]
-            if state["busy"] and proc and proc.poll() is None:
+            if state["busy"]:
                 state["stopped"] = True
-                proc.terminate()
+                if proc and proc.poll() is None:
+                    proc.terminate()
             return self._json(200, {"ok": True})
         if path == "/api/phone/back":
             phone_back(c)
@@ -2006,12 +2159,15 @@ class Handler(BaseHTTPRequestHandler):
             text = str(body.get("text") or "").strip()[:20000]
             drawings = []
             incoming = body.get("drawings")
-            for item in (incoming if isinstance(incoming, list) else [])[:6]:
-                if not isinstance(item, dict):
-                    continue
+            incoming = [d for d in incoming if isinstance(d, dict)] if isinstance(incoming, list) else []
+            if len(incoming) > MAX_PICTURES:
+                return self._json(400, {"error": "An answer can carry at most %d pictures. Remove some and send it again."
+                                        % MAX_PICTURES})
+            for item in incoming:
                 name = save_image(c, item.get("png"))
                 if not name:
-                    continue
+                    return self._json(400, {"error": "One of the pictures could not be read or is larger than %d MB. "
+                                            "Remove it and send the answer again." % (MAX_IMAGE // (1024 * 1024))})
                 part = str(item.get("part") or "")
                 photo = item.get("photo") is True
                 pasted = not photo and item.get("pasted") is True
@@ -2068,13 +2224,12 @@ def main():
     server = None
     for port in range(first, first + 10):
         try:
-            server = ThreadingHTTPServer((HOST, port), Handler)
+            server = QuietServer((HOST, port), Handler)
             break
         except OSError:
             continue
     if server is None:
         sys.exit("No free port between %d and %d." % (first, first + 9))
-    server.daemon_threads = True
     for name in ("127.0.0.1", "localhost"):
         ALLOWED_HOSTS.add("%s:%d" % (name, port))
         ALLOWED_ORIGINS.add("http://%s:%d" % (name, port))
