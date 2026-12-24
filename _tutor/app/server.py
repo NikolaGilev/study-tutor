@@ -24,7 +24,8 @@ browser's speech recognition); a reply with dictated text gets a one-line [dicta
 Multiple-choice options in a tutor message are buttons the student clicks, and the tutor's marks
 come in a ```grade block that the page shows as cards (points 7 and 8 of TUTOR_NOTE).
 Schedule: which session on which day, from <course>/study/schedule.json, next to the session table of
-PROGRESS.md; the page shows it in the panel on the left and works out who is ahead or behind.
+PROGRESS.md; the page shows it in the panel on the left and works out who is ahead or behind. The
+calendar page puts the schedules of all courses together, with the exam dates of the course profiles.
 Flashcards: decks in <course>/study/app/cards/*.json, practised in the page and self-graded; the
 scores are kept in <course>/study/app/data/cards.json. The tutor does not see them.
 
@@ -110,7 +111,7 @@ of the semester folder), not the VS Code panel. The app serves every course of t
 chat belongs to the course whose folder is your working directory. Everything in CLAUDE.md still \
 applies. You have the file tools, and Bash only for the materials.py commands CLAUDE.md gives \
 and for "soffice --headless --convert-to pdf --outdir <folder> <deck>" (other commands are \
-refused). Eight things are different.
+refused). Nine things are different.
 
 1. Sub-questions. When a question has several parts, put each part on its own markdown list \
 line that starts with a label in parentheses such as (a), (4) or (1a), for example "- (a) Total valence \
@@ -239,6 +240,15 @@ text. Missed parts are not graded but asked again (the "Missed questions" rule),
 CLAUDE.md holds feedback back (the pre-check, a mock exam before its grading), hold the block \
 back too. A single right answer to a recall question can stay a one-word "Correct."
 
+9. Safety stops. The safeguards can stop a reply part-way. The CLI then tells you that your \
+response above was stopped by a safety classifier, and the app marks the place for the student. \
+Do not write the stopped part again, in any wording. Instead write one line that starts with \
+"**Skipped (safeguards):**" and names what the student did not get: the file and slide numbers, \
+or the exercise or question, for example "**Skipped (safeguards):** `Lectures/Lecture 3.pdf` \
+p12-14. Read these in your printed slides and the handbook." Add the same to PROGRESS.md under \
+"## Not taught (safeguards)" with the date, then go on with the session. Never leave out a \
+slide silently: if you skip one for a safety reason of your own, write the same line.
+
 The chat renders GitHub-flavoured markdown (bold, lists, tables, code blocks). It does not \
 render LaTeX: write formulas with Unicode subscripts and superscripts."""
 
@@ -275,7 +285,11 @@ The path after "slide:" is the PDF's path relative to the course folder, spelled
 STUDY_PLAN.md; the number after "#" is the PDF page. Read a page before you show it, show at \
 most two pages per message, and never show the files CLAUDE.md says not to use. The panel \
 renders GitHub-flavoured markdown but not LaTeX: write formulas with Unicode subscripts and \
-superscripts."""
+superscripts.
+
+5. Safety stops. If the safeguards stop part of an answer, do not write that part again, in any \
+wording. Write one line that starts with "**Skipped (safeguards):**" and names the part of the \
+question you could not answer and the slide or page where the student can read about it."""
 
 
 def write_json(path, obj):
@@ -446,9 +460,9 @@ class Course:
         self.turn_lock = threading.Lock()  # one tutor turn at a time
         self.side_lock = threading.Lock()  # one side-chat turn at a time; it can run next to a main turn
         self.cards_lock = threading.Lock()
-        self.live = {"busy": False, "proc": None, "partial": "", "status": "", "stopped": False}
+        self.live = {"busy": False, "proc": None, "partial": "", "status": "", "stopped": False, "stops": []}
         self.side_live = {"busy": False, "proc": None, "partial": "", "status": "", "stopped": False,
-                          "thread": None}
+                          "stops": [], "thread": None}
         self.page_seen = -1e9  # time.monotonic() of the page's last poll
 
     def ready(self):
@@ -587,8 +601,37 @@ def session_rows(text):
     return []
 
 
+EXAM_LINE = re.compile(r"^(\|\s*\**(exam )?dates?\**\s*\||[-*\s]*exam date\b)", re.I)
+CLOCK = re.compile(r"\b([01]?\d|2[0-3]):[0-5]\d\b")
+
+
+def exam_when(c):
+    """The exam's date and time from the course profile (CLAUDE.md): the row "| Date | **2027-01-27**, 08:00 |"
+    or a line "Exam date (...): **2027-01-20**". A date in bold wins: the others say who told it, and when."""
+    try:
+        lines = (c.root / "CLAUDE.md").read_text("utf-8", "replace").splitlines()
+    except OSError:
+        lines = []
+    for line in lines:
+        found = EXAM_LINE.match(line) and (re.search(r"\*\*(\d{4}-\d{2}-\d{2})", line)
+                                          or re.search(r"\b(\d{4}-\d{2}-\d{2})\b", line))
+        if found:
+            clock = CLOCK.search(line, found.end())
+            return {"date": found.group(1), "time": clock.group(0) if clock else ""}
+    return {"date": "", "time": ""}
+
+
 def load_schedule(c):
-    """What the page's schedule panel gets: the days (or None without a schedule) and the sessions."""
+    """What the schedule panel and the calendar get: the days (or None without a schedule), the sessions
+    and the exam. The exam date in schedule.json wins over the one in the course profile."""
+    out, exam = read_schedule(c), exam_when(c)
+    planned = (out["schedule"] or {}).get("exam")
+    if planned and planned != exam["date"]:
+        exam = {"date": planned, "time": ""}
+    return {**out, "exam": exam}
+
+
+def read_schedule(c):
     try:
         sessions = session_rows((c.root / "study" / "PROGRESS.md").read_text("utf-8", "replace"))
     except OSError:
@@ -1660,15 +1703,76 @@ def build_prompt(c, text, drawings):
     return "\n\n".join(blocks)
 
 
-def run_claude(c, prompt, emit, state, session_id, note, tools, mode, side):
+# When the safeguards stop a reply part-way, the CLI tells the model so ("Your response above was
+# stopped by a safety classifier"), and the model goes on without the stopped part; a second stop
+# hands the rest to the fallback model, and a stop of that one ends the turn. The app marks every
+# place where text was withheld, and the tutor names what the student missed (point 9 of TUTOR_NOTE).
+SAFEGUARD_NOTE = ('**[Stopped by the safeguards]** *%s stopped this reply here, so the rest of this part '
+                  'was not shown. The tutor says what you missed in a line that starts with "Skipped (safeguards)".*')
+SKIP_MARK = "Skipped (safeguards):"  # the tutor's line; the app's note above has no colon after it
+SAFEGUARD_FOLLOWUP = (
+    "[From the app, not the student: the safeguards stopped your last reply, so the student did not see all "
+    "of it, and your reply did not say what was missing. Do not write the stopped part again, in any wording. "
+    "Write one line that starts with \"**Skipped (safeguards):**\" and names what the student did not get: "
+    "the file and the slide numbers, or the exercise or question. Add the same to PROGRESS.md under "
+    "\"## Not taught (safeguards)\" with today's date. Then go on with the session.]")
+SIDE_SAFEGUARD_FOLLOWUP = (
+    "[From the app, not the student: the safeguards stopped your last answer, so the student did not see all "
+    "of it. Do not write the stopped part again, in any wording. Write one line that starts with "
+    "\"**Skipped (safeguards):**\" and names the part of the question you could not answer and the slide or "
+    "page where the student can read about it.]")
+
+
+def filter_name(model, category):
+    """Opus 5.6's biology safety filter"""
+    kind = {"bio": "biology ", "cyber": "cybersecurity "}.get(category or "", "")
+    return "%s's %ssafety filter" % (model_name(model), kind)
+
+
+SAFEGUARD_UNNAMED = ("*[The tutor could not say what was skipped either. Ask about it in your next message, "
+                     "or read this part of the slides in your printed copy.]*")
+
+
+def needs_skip_line(state):
+    """True when the safeguards stopped part of the turn in state and nothing after the last stop
+    says what the student missed (the tutor's "Skipped (safeguards):" line)."""
+    stops = state.get("stops") or []
+    return bool(stops) and not state.get("stopped") and SKIP_MARK not in state["partial"][stops[-1]:]
+
+
+def ask_for_skip_line(c, emit, state, session_id, prompt, note, tools, mode, side):
+    """One follow-up turn in the same reply that asks the tutor what the safeguards cut out.
+    If that line still does not come, the reply says so."""
+    text, session_id, error = run_claude(c, prompt, emit, state, session_id, note, tools, mode, side, keep=True)
+    if not error and needs_skip_line(state):
+        state["partial"] = state["partial"].rstrip() + "\n\n" + SAFEGUARD_UNNAMED
+        text = state["partial"].strip()
+        emit({"type": "replace", "text": text})
+    return text, session_id, error
+
+
+def run_claude(c, prompt, emit, state, session_id, note, tools, mode, side, keep=False):
     """One turn of the Claude Code CLI in the course folder, streamed with emit().
 
-    state is the live dict of the chat the turn belongs to (c.live or c.side_live).
-    Returns (text, session_id, error); the caller stores the reply and sends "done"."""
-    state.update(busy=True, proc=None, partial="", status="Starting the tutor…", stopped=False)
+    state is the live dict of the chat the turn belongs to (c.live or c.side_live). keep=True
+    adds this turn's text to the reply already in state (a follow-up within the same reply).
+    state["stops"] gets the places in the text, just after the app's note, where the safeguards
+    stopped the reply. Returns (text, session_id, error); the caller stores the reply and sends "done"."""
+    state.update(busy=True, proc=None, partial=state.get("partial", "") if keep else "",
+                 stops=list(state.get("stops") or []) if keep else [], status="Starting the tutor…", stopped=False)
     emit({"type": "status", "text": state["status"]})
     error = None
     final = ""
+    model, after_fallback, final_stop = MODEL, False, False
+
+    def mark_stop(who, category):
+        """Note where the safeguards stopped the reply, once per place."""
+        if state["stops"] and state["stops"][-1] == len(state["partial"]):
+            return
+        state["partial"] = (state["partial"].rstrip() + "\n\n" + SAFEGUARD_NOTE % filter_name(who, category)).lstrip()
+        state["stops"].append(len(state["partial"]))
+        emit({"type": "replace", "text": state["partial"]})
+
     try:
         claude = find_claude()
         if not claude:
@@ -1716,6 +1820,8 @@ def run_claude(c, prompt, emit, state, session_id, note, tools, mode, side):
                 etype = event.get("type")
                 if etype == "message_start":
                     start = len(state["partial"])
+                    model = (event.get("message") or {}).get("model") or model
+                    after_fallback = False
                 if etype == "message_start" and not state["partial"]:
                     state["status"] = "Thinking…"
                     emit({"type": "status", "text": state["status"]})
@@ -1730,16 +1836,27 @@ def run_claude(c, prompt, emit, state, session_id, note, tools, mode, side):
                         state["partial"] += delta["text"]
                         state["status"] = ""
                         emit({"type": "text", "delta": delta["text"]})
+                elif etype == "message_delta" and (event.get("delta") or {}).get("stop_reason") == "refusal" \
+                        and not after_fallback:
+                    # The safeguards stopped this message. (Right after a fallback the CLI still sends
+                    # the stop of the message it took back; the fallback model redoes that one.)
+                    mark_stop(model, ((event.get("delta") or {}).get("stop_details") or {}).get("category"))
             elif kind == "system" and msg.get("subtype") == "model_refusal_fallback" \
                     and msg.get("scope") != "local":
                 # The safeguards flagged the message and another model answers it: drop the text the
                 # CLI took back and say who answers. The next message goes to MODEL again.
                 cut = min([starts[u] for u in msg.get("retracted_message_uuids") or [] if u in starts],
                           default=len(state["partial"]))
-                note_text = "*[%s's safeguards flagged this message, so the app switched to %s for this reply.]*" % (
+                note_text = "*[%s's safeguards flagged this message, so the app switched to %s for the rest of this reply.]*" % (
                     model_name(msg.get("original_model")), model_name(msg.get("fallback_model")))
                 state["partial"] = (state["partial"][:cut].rstrip() + "\n\n" + note_text).lstrip()
+                state["stops"] = [p for p in state["stops"] if p <= cut]
+                after_fallback = True
                 emit({"type": "replace", "text": state["partial"]})
+            elif kind == "system" and msg.get("subtype") == "model_refusal_no_fallback":
+                # The fallback model was stopped too: the reply ends here.
+                final_stop = True
+                mark_stop(msg.get("original_model") or model, msg.get("api_refusal_category"))
             elif kind == "assistant" and not msg.get("parent_tool_use_id"):
                 starts[msg.get("uuid")] = start
                 for block in (msg.get("message") or {}).get("content") or []:
@@ -1749,14 +1866,16 @@ def run_claude(c, prompt, emit, state, session_id, note, tools, mode, side):
             elif kind == "result":
                 session_id = msg.get("session_id") or session_id
                 final = msg.get("result") or ""
-                if msg.get("is_error"):
+                if final_stop:
+                    final = ""  # the CLI's "API Error: ... safeguards ..." text; the app's note says it
+                elif msg.get("is_error"):
                     error = str(final or "; ".join(str(e) for e in msg.get("errors") or []) or msg.get("subtype")
                                 or "The tutor reported an error.")
         code = proc.wait()
         errors.join(timeout=5)
         if code != 0 and LOST_SESSION in "".join(stderr_text):
             error = LOST_SESSION
-        if code != 0 and not error and not state["stopped"]:
+        if code != 0 and not error and not state["stopped"] and not final_stop:  # a turn the safeguards end exits 1
             tail = "".join(stderr_text).strip()[-600:]
             error = "The tutor process stopped (exit %s). %s" % (code, tail)
     except Exception as exc:  # whatever went wrong, the course must not stay "busy"
@@ -1804,6 +1923,10 @@ def run_turn(c, prompt, emit):
             prompt = ("[The earlier conversation is no longer stored. PROGRESS.md has the student's state. "
                       "Your last message was:]\n\n%s\n\n[The student's reply:]\n%s" % (last[0].get("text") or "", prompt))
         text, session_id, error = run_claude(c, prompt, emit, c.live, None, TUTOR_NOTE, TOOLS, "acceptEdits", False)
+    if not error and needs_skip_line(c.live):
+        # The safeguards stopped part of the reply and the tutor did not say what is missing: ask once.
+        text, session_id, error = ask_for_skip_line(c, emit, c.live, session_id, SAFEGUARD_FOLLOWUP,
+                                                    TUTOR_NOTE, TOOLS, "acceptEdits", False)
     msg = None
     if text:
         msg = c.store.add("tutor", text)
@@ -1816,7 +1939,7 @@ def run_turn(c, prompt, emit):
             error += "\n\nIf this keeps happening, click New chat."
         emit({"type": "error", "message": error})
     emit({"type": "done", "time": msg and msg["time"], "pace": c.pace})
-    c.live.update(busy=False, proc=None, partial="", status="")
+    c.live.update(busy=False, proc=None, partial="", status="", stops=[])
 
 
 # ----------------------------------------------------------------- side chats
@@ -1899,6 +2022,9 @@ def run_side_turn(c, tid, prompt, emit):
     thread = c.side_store.get(tid) or {}
     text, session_id, error = run_claude(c, prompt, emit, c.side_live, thread.get("session_id"),
                                          SIDE_NOTE, SIDE_TOOLS, "dontAsk", True)
+    if not error and needs_skip_line(c.side_live):
+        text, session_id, error = ask_for_skip_line(c, emit, c.side_live, session_id, SIDE_SAFEGUARD_FOLLOWUP,
+                                                    SIDE_NOTE, SIDE_TOOLS, "dontAsk", True)
     if text:
         c.side_store.add(tid, "tutor", text)
     if session_id and session_id != thread.get("session_id"):
@@ -1906,7 +2032,7 @@ def run_side_turn(c, tid, prompt, emit):
     if error:
         emit({"type": "error", "message": error})
     emit({"type": "done"})
-    c.side_live.update(busy=False, proc=None, partial="", status="", thread=None)
+    c.side_live.update(busy=False, proc=None, partial="", status="", stops=[], thread=None)
 
 
 # ----------------------------------------------------------------------- HTTP

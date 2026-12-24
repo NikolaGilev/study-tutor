@@ -10,12 +10,14 @@
   --bg:#f6f5f1; --panel:#ffffff; --ink:#1d1d1f; --muted:#66676d; --line:#dcdad3;
   --accent:#1f5fbf; --accent-ink:#ffffff; --user:#e4ecfa; --warn:#955400; --danger:#b3261e; --code:#eeede7;
   --ok:#2e7d46;
+  --c1:#2a78d6; --c2:#eb6834; --c3:#1baf7a; --c4:#eda100; --c5:#e87ba4; --c6:#008300; --c7:#6250d6; --c8:#e34948;
 }
 @media (prefers-color-scheme: dark){
   :root{
     --bg:#17181b; --panel:#202226; --ink:#ececee; --muted:#9d9ea5; --line:#363940;
     --accent:#86b4ff; --accent-ink:#0b1830; --user:#25354f; --warn:#e3ad52; --danger:#ff8a80; --code:#2a2d33;
     --ok:#6fcf8f;
+    --c1:#3987e5; --c2:#d95926; --c3:#199e70; --c4:#c98500; --c5:#d55181; --c6:#0ca30c; --c7:#9085e9; --c8:#e66767;
   }
 }
 *{box-sizing:border-box}
@@ -53,7 +55,7 @@ header .prog{display:block;margin-top:5px}
   header .col:first-child{flex-wrap:wrap;row-gap:6px}
   header .col:first-child>.spacer{display:none}
   #course{flex:1 1 0;max-width:none}
-  #planbtn .lbl{display:none}
+  #planbtn .lbl,#calbtn .lbl{display:none}
   button.progbtn{order:9;flex:1 1 100%}
 }
 .proghead{display:none;gap:10px;font-size:13px;color:var(--muted);margin-bottom:4px;min-width:0}
@@ -220,8 +222,8 @@ button.swatch.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
 
 /* schedule: a panel on the left, next to the chat on a wide window and over it on a narrow one */
 body{--plan:0px}
-#planbtn{display:flex;align-items:center;gap:7px}
-#planbtn svg{display:block}
+#planbtn,#calbtn{display:flex;align-items:center;gap:7px}
+#planbtn svg,#calbtn svg{display:block}
 .pill{border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;background:var(--code);color:var(--muted)}
 .pill.bad{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
 .pill.good,.pill.even{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
@@ -268,6 +270,82 @@ body{--plan:0px}
 .pend b{color:var(--ink)}
 .pend div{margin-bottom:6px}
 .pnote{font-size:13px;color:var(--muted);padding:0 6px;margin-bottom:12px}
+
+/* calendar: the schedules of all courses on one page (a day, a week or a month), over the whole window */
+#calwrap{padding:0;align-items:stretch;background:var(--bg)}
+.cal{flex:1;min-width:0;display:flex;flex-direction:column;outline:none}
+.calhead{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+.calhead h1{margin:0 4px;font-size:19px;line-height:1.3;font-weight:700}
+.calnav{display:flex;gap:4px}
+.calnav button,.calmodes button,#calclose{font-size:14px;padding:4px 12px}
+.calmodes{display:flex}
+.calmodes button{border-radius:0;margin-left:-1px}
+.calmodes button:first-child{border-radius:9px 0 0 9px;margin-left:0} .calmodes button:last-child{border-radius:0 9px 9px 0}
+.calmodes button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600;position:relative}
+.calscroll{flex:1;overflow-y:auto;padding:14px 20px 28px;overscroll-behavior:contain}
+.calkey{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.calkey button{display:flex;align-items:center;gap:7px;font-size:13px;padding:3px 11px;border-radius:999px}
+.calkey small{font-size:12px;color:var(--muted)}
+.calkey button[aria-pressed=false]{background:none;color:var(--muted);text-decoration:line-through}
+.calkey button[aria-pressed=false] .cdot{background:none;box-shadow:inset 0 0 0 2px var(--c)}
+.cdot{flex:none;width:10px;height:10px;border-radius:3px;background:var(--c)}
+.calnote{font-size:13.5px;border-left:4px solid var(--warn);border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--warn) 9%,transparent);padding:6px 12px;margin-bottom:12px}
+.cblock{border-left:4px solid var(--c);border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--c) 8%,var(--panel));padding:5px 4px 5px 6px}
+.cname{font-size:12.5px;font-weight:700;padding:0 4px 1px;overflow-wrap:anywhere}
+.cprac{font-size:13px;color:var(--muted);padding:1px 4px}
+.cprac b{color:var(--ink);font-weight:600}
+.cexam{display:flex;align-items:baseline;gap:6px;border-radius:6px;background:var(--ink);color:var(--panel);font-weight:700;font-size:13px;padding:3px 8px;margin:2px 4px 3px 2px}
+.cexam span{font-variant-numeric:tabular-nums}
+/* week */
+.calweek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:stretch;min-height:min(520px,60vh)}
+.cday{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 6px 8px;display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.cday:hover{border-color:var(--accent)}
+.cday.past,.mday.past{background:color-mix(in srgb,var(--panel) 55%,var(--bg))}
+.cday.today,.mday.today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.cday>button{border:0;background:none;text-align:left;padding:7px 6px 2px;border-radius:8px;line-height:1.3}
+.cday>button b{display:block;font-size:15px}
+.cday.today>button b,.mday.today .mnum{color:var(--accent)}
+.cday>button span{font-size:12.5px;color:var(--muted)}
+.calweek .pit{grid-template-columns:16px 22px minmax(0,1fr);gap:0 4px;padding:2px 4px;font-size:13px}
+.calweek .pwh{display:none}
+.calweek .cprac{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* month */
+.calmonth{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.mhead{font-size:12.5px;font-weight:700;color:var(--muted);padding:0 6px}
+button.mday{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-height:112px;padding:5px 6px 7px;text-align:left;font-size:12.5px;line-height:1.35;border-radius:10px}
+.mday.other{opacity:.5}
+.mnum{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:14px;font-weight:700;margin-bottom:1px}
+.mnum small{font-size:12px;font-weight:400;color:var(--muted)}
+.mline{display:flex;align-items:center;gap:5px;min-width:0}
+.mline .cdot{width:8px;height:8px;border-radius:2px}
+.mline .nm{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mline .exl{flex:none}
+.mline .ids{flex:none;font-weight:700;font-variant-numeric:tabular-nums}
+.mline.done{color:var(--muted)} .mline .ok{flex:none;color:var(--ok);font-weight:800} .mline .due{flex:none;color:var(--warn);font-weight:700}
+.mline.prac{color:var(--muted)}
+.mline.ex{background:var(--ink);color:var(--panel);border-radius:5px;padding:1px 5px;font-weight:700}
+/* day */
+.calday{max-width:760px;margin:0 auto}
+.calday .csum{font-size:15px;color:var(--muted);margin:2px 0 12px}
+.calday h2{font-size:15px;margin:20px 0 8px}
+.calday .cblock{padding:10px 12px 10px 10px;margin-bottom:10px;font-size:15px}
+.calday .cname{font-size:15.5px;padding:0;flex:1;min-width:0}
+.calday .cname small{display:block;font-size:13px;font-weight:400;color:var(--muted)}
+.ctop{display:flex;align-items:flex-start;gap:10px;margin-bottom:4px;padding-left:6px}
+.ctop button{flex:none;font-size:13.5px;padding:5px 12px}
+.calday .pit{font-size:15px;grid-template-columns:20px 30px minmax(0,1fr);padding:4px 6px}
+.calday .pit .pwh{font-size:13px}
+.calday .cexam{font-size:15px;padding:6px 12px;margin:4px 6px}
+.calday .cprac{font-size:14.5px;padding:2px 6px}
+@media (max-width:860px){
+  .calhead{padding:9px 12px} .calscroll{padding:12px 12px 24px}
+  .calweek{grid-template-columns:1fr;min-height:0}
+  .cday>button{display:flex;align-items:baseline;gap:8px}
+  .calmonth{gap:3px}
+  button.mday{min-height:64px;padding:4px;flex-direction:row;flex-wrap:wrap;align-content:flex-start;gap:3px}
+  .mnum{flex-basis:100%;margin:0} .mnum small,.mline .nm,.mline .ids,.mline .ok,.mline .due{display:none}
+  .mline.ex{padding:0 4px;font-size:10.5px}
+}
 
 /* side chats: a question about highlighted text, answered in a panel on the right */
 #askbtn{position:fixed;z-index:6;font-size:13.5px;padding:5px 12px;border-radius:999px;background:var(--accent);
@@ -430,6 +508,9 @@ button.gchip{font-size:12.5px;line-height:1.3;padding:2px 9px;border-radius:999p
   <button id="planbtn" aria-expanded="false" aria-controls="plan" title="Show or hide the schedule">
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M6 2.5v11"/></svg>
     <span class="lbl">Schedule</span><span class="pill" id="planpill" hidden></span></button>
+  <button id="calbtn" title="The sessions and exams of all your courses, by day, week or month">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="3" width="13" height="11.5" rx="2"/><path d="M1.5 6.8h13M5 1.2v3M11 1.2v3"/></svg>
+    <span class="lbl">Calendar</span></button>
   <span class="dot" id="dot" title="Green: ready. Yellow: the tutor is answering."></span>
   <select id="course" aria-label="Course" title="The course you are studying. Each course keeps its own chat and progress."></select>
   <button class="progbtn" id="progbtn" hidden aria-expanded="false" aria-controls="prog" title="Show or hide the session steps">
@@ -550,6 +631,19 @@ button.gchip{font-size:12.5px;line-height:1.3;padding:2px 9px;border-radius:999p
     <div class="fchead"><strong id="fctitle">Flashcards</strong><span class="hint" id="fcsub"></span><span class="spacer"></span>
       <button class="link" id="fcsetup" hidden>Change cards</button><button id="fcclose">Close</button></div>
     <div id="fcbody"></div>
+  </div>
+</div>
+
+<div class="overlay" id="calwrap" hidden>
+  <div class="cal" role="dialog" aria-modal="true" aria-labelledby="caltitle" tabindex="-1">
+    <div class="calhead">
+      <div class="calnav"><button id="calprev" title="Earlier (←)">‹</button><button id="caltoday" title="Go to today (T)">Today</button><button id="calnext" title="Later (→)">›</button></div>
+      <h1 id="caltitle" aria-live="polite">Calendar</h1><span class="spacer"></span>
+      <div class="calmodes" role="group" aria-label="Show">
+        <button data-mode="day" title="One day (D)">Day</button><button data-mode="week" title="One week (W)">Week</button><button data-mode="month" title="One month (M)">Month</button></div>
+      <button id="calclose" title="Back to the chat (Esc)">Close</button>
+    </div>
+    <div class="calscroll" id="calscroll"><div class="calkey" id="calkey" role="group" aria-label="Courses shown"></div><div id="calnotes"></div><div id="calbody"></div></div>
   </div>
 </div>
 
@@ -969,6 +1063,60 @@ function scheduleWords(s){
   return {tone,head,pill,pace,day,exam};
 }
 
+// ---------- calendar: the schedules of all courses together ----------
+const isoOf=n=>new Date(n*86400000).toISOString().slice(0,10);
+const addDays=(iso,n)=>isoOf(dayNumber(iso)+n);
+const weekStart=iso=>{ const n=dayNumber(iso); return isoOf(n-(n+3)%7); };   // the Monday; day 0 was a Thursday
+function addMonths(iso,k){
+  const y=+iso.slice(0,4), m=+iso.slice(5,7)-1+k, last=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+  return new Date(Date.UTC(y,m,Math.min(+iso.slice(8,10),last))).toISOString().slice(0,10);
+}
+const fmtLong=(iso,o)=>new Date(dayNumber(iso)*86400000).toLocaleDateString('en-GB',{timeZone:'UTC',...o});
+// The days a view shows, and its title.
+function calSpan(mode,iso){
+  if(mode==='day') return {from:iso,to:iso,title:fmtLong(iso,{weekday:'long',day:'numeric',month:'long',year:'numeric'})};
+  if(mode==='week'){
+    const from=weekStart(iso), to=addDays(from,6), y=from.slice(0,4)!==to.slice(0,4), m=y||from.slice(5,7)!==to.slice(5,7);
+    return {from,to,title:fmtLong(from,{day:'numeric',...(m?{month:'long'}:{}),...(y?{year:'numeric'}:{})})+' – '+fmtLong(to,{day:'numeric',month:'long',year:'numeric'})};
+  }
+  const first=iso.slice(0,8)+'01';
+  return {from:weekStart(first),to:addDays(weekStart(addDays(addMonths(first,1),-1)),6),title:fmtLong(iso,{month:'long',year:'numeric'})};
+}
+const calStep=(mode,iso,k)=>mode==='day'?addDays(iso,k):mode==='week'?addDays(iso,7*k):addMonths(iso,k);
+// "Introduction to Genetics" -> "Genetics", for the small boxes.
+function shortCourse(name){
+  let s=name.replace(/^(an? )?(introduction to|(basics?|basic concepts|fundamentals|principles) of)\s+/i,'').replace(/\s+for\s.*$/i,'');
+  if(s.length>30) s=s.replace(/^.*\sof\s+/i,'');
+  return s.charAt(0).toUpperCase()+s.slice(1);
+}
+// list: [{id, name, color, data}], data being the server's answer for that course. Gives the courses (nearest
+// exam first) and, for each day, what every course has on it: sessions, exam practice after them, the exam.
+// A course without dates and with its exam behind it is left out.
+function calendarData(list,today){
+  const courses=[], days=new Map();
+  for(const x of list){
+    if(!x.data) continue;
+    const s=scheduleInfo(x.data,today), exam=x.data.exam||{date:(x.data.schedule||{}).exam||'',time:''};
+    if(!s.dated && exam.date && exam.date<today) continue;
+    courses.push({id:x.id,name:x.name,short:shortCourse(x.name),color:x.color,exam,examIn:exam.date?dayNumber(exam.date)-dayNumber(today):null,
+      dated:s.dated,left:s.dated?s.left:s.items.filter(i=>!i.clear).length,planned:!!(x.data.sessions||[]).length,next:s.next,s});
+  }
+  const last=c=>c.exam.date||'9';
+  courses.sort((a,b)=>last(a)<last(b)?-1:last(a)>last(b)?1:a.name<b.name?-1:1);
+  const at=(iso,c)=>{
+    if(!days.has(iso)) days.set(iso,[]);
+    const list=days.get(iso); let e=list.find(x=>x.c===c); if(!e) list.push(e={c,items:[],after:[],exam:false}); return e;
+  };
+  for(const c of courses){
+    if(c.s.dated){
+      for(const d of c.s.days) if(d.items.length) at(d.date,c).items=d.items;
+      for(const a of c.s.after){ const from=a.from||a.to, to=a.to||a.from; if(from) for(let k=0;k<=Math.min(60,dayNumber(to)-dayNumber(from));k++) at(addDays(from,k),c).after.push(a.text); }
+    }
+    if(c.exam.date) at(c.exam.date,c).exam=true;
+  }
+  return {courses,days};
+}
+
 // ---------- drawing pad: model, picture and description ----------
 const PAD_W=900, PAD_H=520, BOND_LEN=66, INK='#16181d', BLUE='#1f5fbf';
 const PEN_COLOURS={red:'#c62828',blue:BLUE,green:'#2e7d46'};   // a stroke without a colour is ink
@@ -1163,8 +1311,8 @@ const logEl=$('#log'), logCol=$('#logcol');
 let messages=[], busy=false, parts=[], partMode=true, attachments=[], progNow=null;
 let courseReady=!!(COURSE_INFO&&COURSE_INFO.ready);   // the course has a study plan; updated by loadState
 
-async function api(path,body){
-  const o={headers:{'X-Tutor-Token':TOKEN,'X-Tutor-Course':COURSE}};
+async function api(path,body,course){
+  const o={headers:{'X-Tutor-Token':TOKEN,'X-Tutor-Course':course||COURSE}};
   if(body!==undefined){ o.method='POST'; o.headers['Content-Type']='application/json'; o.body=JSON.stringify(body); }
   return fetch(path,o);
 }
@@ -1274,6 +1422,7 @@ function welcomeText(){
 }
 function tipsText(){
   return '- **Schedule** (top left) shows which sessions belong to which day, and whether you are behind or ahead.\n'+
+    '- **Calendar** (next to it) shows the sessions and exams of all your courses together, by day, week or month.\n'+
     '- Enter sends, Shift+Enter makes a new line. What you typed is kept when you reload the page or switch courses.\n'+
     '- When a question has parts, you get one answer box per part.\n'+
     '- Multiple choice: click an option, in the question or in its answer box (or press its letter). In the one box, a click writes "(7b) B" for you. Marked answers come back as cards, mistakes first.\n'+
@@ -1332,7 +1481,7 @@ function setStatus(t){ const s=$('#status'); s.hidden=!t; s.textContent=t||''; }
 function setBusy(b){
   busy=b; $('#dot').classList.toggle('busy',b); $('#send').disabled=b; $('#send').hidden=b; $('#stop').hidden=!b;
   $('#newchat').disabled=b; $('#course').disabled=b||!COURSES.length;
-  renderChips(); renderPlan();
+  renderChips(); renderPlan(); renderCal();
 }
 
 // Read the server's stream of JSON lines and hand each event to on().
@@ -1791,11 +1940,12 @@ function unsentText(){
   for(const c of COURSES){
     const o=el('option','',c.name+(c.ready?'':' (not set up)')); o.value=c.id; o.selected=c.id===COURSE; sel.appendChild(o);
   }
-  sel.onchange=()=>{
-    if(busy || (attachments.length && !confirm('The pictures attached to your answer will be lost (the text is kept). Switch course?'))){ sel.value=COURSE; return; }
-    leaving=true; const u=new URL(location.href); u.searchParams.set('c',sel.value); location.assign(u.toString());
-  };
+  sel.onchange=()=>{ if(!goCourse(sel.value)) sel.value=COURSE; };
 })();
+function goCourse(id){
+  if(busy || (attachments.length && !confirm('The pictures attached to your answer will be lost (the text is kept). Switch course?'))) return false;
+  leaving=true; const u=new URL(location.href); u.searchParams.set('c',id); u.hash=''; location.assign(u.toString()); return true;
+}
 document.addEventListener('input',e=>{ if(e.target.tagName==='TEXTAREA'){ grow(e.target); updateHint(); if(e.target.id==='single') mcFromText(); } });
 
 // ---------- the grip above the answer area sets how tall the area may grow (remembered) ----------
@@ -1894,6 +2044,7 @@ document.addEventListener('keydown',e=>{
   if(!$('#padwrap').hidden){ padKey(e); return; }
   if(!$('#camwrap').hidden){ if(e.key==='Escape'){ e.preventDefault(); closeCam(); } return; }
   if(!$('#fcwrap').hidden){ fcKey(e); return; }
+  if(!$('#calwrap').hidden){ calKey(e); return; }
   if(e.key==='Escape' && dict && dict.on){ e.preventDefault(); dictStop(false); return; }
   if(e.key==='Escape' && !$('#planscrim').hidden){ e.preventDefault(); setPlan(false); return; }
   if(e.key==='Escape' && !askBtn.hidden){ window.getSelection().removeAllRanges(); askBtn.hidden=true; return; }
@@ -2174,7 +2325,7 @@ $('#noticeok').onclick=()=>{ $('#notice').hidden=true; };
 // as JPEG when the PNG would be large, so that six of them stay under the server's MAX_BODY.
 const PICTURE_PX=2000, PICTURE_BYTES=1.5e6, MAX_PICTURES=6;   // the server takes 6 pictures per message
 
-function overlayOpen(){ return ['#padwrap','#camwrap','#fcwrap','#lightbox'].some(s=>!$(s).hidden); }
+function overlayOpen(){ return ['#padwrap','#camwrap','#fcwrap','#calwrap','#lightbox'].some(s=>!$(s).hidden); }
 function isPicture(f){ return f && /^image\//.test(f.type||''); }
 function partOfBox(t){
   if(!t || !(parts.length&&partMode) || !$('#parts').contains(t) || !t.dataset || t.dataset.i===undefined) return '';
@@ -3147,6 +3298,7 @@ async function loadPlan(){
     else return;
   }catch(e){ return; }
   renderPlan(); if(first) planDefault();
+  if(calOpen()) loadCal();
 }
 // A session counts as running while its last message is under 2 h old and it is not paused or done.
 function sessionRuns(){ return !!(progNow && !progNow.paused && !progNow.done && pace && pace.open && Date.now()-Date.parse(pace.last||'')<120*MIN); }
@@ -3205,6 +3357,142 @@ function renderPlan(){
 window.addEventListener('focus',loadPlan);
 setInterval(()=>{ if(!document.hidden) loadPlan(); },120000);
 
+// ================================ calendar ================================
+// All courses on one page: their sessions, the practice after them and the exams. Every course's schedule is
+// asked for on its own (/api/schedule), when the calendar opens and whenever the schedule panel is refreshed.
+// The address ends in #calendar while it is open, so a reload or a bookmark comes back to it.
+const calOpen=()=>!$('#calwrap').hidden;
+let calMode='week', calDate='', calList=null, calError='', calShown='', calHide=new Set();
+try{ const m=localStorage.getItem('tutorCalMode'); if(['day','week','month'].includes(m)) calMode=m; calHide=new Set(JSON.parse(localStorage.getItem('tutorCalHide')||'[]')); }catch(e){}
+function calKeep(){ try{ localStorage.setItem('tutorCalMode',calMode); localStorage.setItem('tutorCalHide',JSON.stringify([...calHide])); }catch(e){} }
+function openCal(){
+  if(calOpen()) return;
+  calDate=studyDay(Date.now()); showModal('#calwrap',true); calShown=''; renderCal(); loadCal();
+  if(location.hash!=='#calendar') history.pushState(null,'','#calendar');
+}
+function closeCal(){
+  if(calOpen()) showModal('#calwrap',false);
+  if(location.hash==='#calendar') history.replaceState(null,'',location.pathname+location.search);
+}
+function calGo(mode,iso){ calMode=mode; calDate=iso; calKeep(); renderCal(); $('#calscroll').scrollTop=0; }
+$('#calbtn').onclick=openCal; $('#calclose').onclick=closeCal;
+$('#calprev').onclick=()=>calGo(calMode,calStep(calMode,calDate,-1));
+$('#calnext').onclick=()=>calGo(calMode,calStep(calMode,calDate,1));
+$('#caltoday').onclick=()=>calGo(calMode,studyDay(Date.now()));
+for(const b of document.querySelectorAll('.calmodes button')) b.onclick=()=>calGo(b.dataset.mode,calDate);
+window.addEventListener('popstate',()=>{ if(location.hash==='#calendar') openCal(); else if(calOpen()) showModal('#calwrap',false); });
+function calKey(e){
+  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  const k=e.key.toLowerCase(), hit={escape:closeCal,arrowleft:()=>$('#calprev').click(),arrowright:()=>$('#calnext').click(),t:()=>$('#caltoday').click(),
+    d:()=>calGo('day',calDate),w:()=>calGo('week',calDate),m:()=>calGo('month',calDate)}[k];
+  if(hit){ e.preventDefault(); hit(); }
+}
+async function loadCal(){
+  let old=false, failed=0;
+  const got=await Promise.all(COURSES.map(async (c,i)=>{
+    let data=null;
+    try{ const r=await api('/api/schedule',undefined,c.id); if(r.status===403) old=true; else if(r.ok) data=await r.json(); }catch(e){}
+    if(!data) failed++;
+    return {id:c.id,name:c.name,color:i<8?'var(--c'+(i+1)+')':'var(--muted)',data};
+  }));
+  calError=old?'The app was restarted. Reload this page to see the calendar.':failed&&failed===COURSES.length?NO_SERVER
+    :failed?'Could not be read: '+andList(got.filter(x=>!x.data).map(x=>x.name))+'.':'';
+  if(failed<COURSES.length||!calList) calList=got;
+  renderCal();
+}
+
+function calExam(c){ const d=el('div','cexam'); d.append(el('b','','Exam')); if(c.exam.time) d.append(el('span','',c.exam.time)); return d; }
+const calCount=list=>list.reduce((n,x)=>n+x.items.length,0);
+function calBlock(x){
+  const b=el('div','cblock'); b.style.setProperty('--c',x.c.color);
+  b.appendChild(el('div','cname',x.c.short)); if(x.exam) b.appendChild(calExam(x.c));
+  for(const it of x.items){ const row=planItem(it); row.title=it.id+' · '+it.title+(it.where?' ('+it.where+')':''); b.appendChild(row); }
+  for(const t of x.after){ const p=el('div','cprac'); p.append(el('b','','Practice: '),t); b.appendChild(p); }
+  return b;
+}
+function calWeek(cal,span,today){
+  const grid=el('div','calweek');
+  for(let k=0;k<7;k++){
+    const iso=addDays(span.from,k), list=cal.days.get(iso)||[], n=calCount(list);
+    const col=el('div','cday'+(iso===today?' today':iso<today?' past':'')), head=el('button'); head.type='button';
+    head.append(el('b','',fmtDay(iso)),el('span','',(iso===today?'Today · ':'')+(n?plural(n,'session'):list.some(x=>x.exam)?'exam':list.length?'practice':'no sessions')));
+    col.append(head,...list.map(calBlock)); col.onclick=()=>calGo('day',iso); grid.appendChild(col);
+  }
+  return grid;
+}
+function calMonth(cal,span,today){
+  const grid=el('div','calmonth'), month=calDate.slice(0,7);
+  for(const d of ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']) grid.appendChild(el('div','mhead',d));
+  for(let iso=span.from;iso<=span.to;iso=addDays(iso,1)){
+    const list=cal.days.get(iso)||[], n=calCount(list), day=iso;
+    const cell=el('button','mday'+(iso===today?' today':iso<today?' past':'')+(iso.slice(0,7)===month?'':' other')), num=el('div','mnum',String(+iso.slice(8,10))); cell.type='button';
+    if(n) num.appendChild(el('small','',plural(n,'session'))); cell.appendChild(num);
+    const line=(x,cls,...rest)=>{ const l=el('div','mline'+cls), dot=el('span','cdot'); dot.style.setProperty('--c',x.c.color); l.append(dot,...rest); l.title=x.c.name; cell.appendChild(l); };
+    for(const x of list) if(x.exam) line(x,' ex',el('span','exl','Exam'),el('span','nm',x.c.short),...(x.c.exam.time?[el('span','ids',x.c.exam.time)]:[]));
+    for(const x of list){
+      if(x.items.length){
+        const done=x.items.every(i=>i.clear), late=x.items.some(i=>i.late);
+        line(x,done?' done':'',el('span','nm',x.c.short),el('span','ids',x.items.map(i=>i.id).join(', ')),...(done?[el('span','ok','✓')]:late?[el('span','due','late')]:[]));
+      }
+      if(x.after.length) line(x,' prac',el('span','nm',x.c.short+' practice'));
+    }
+    cell.setAttribute('aria-label',fmtLong(iso,{weekday:'long',day:'numeric',month:'long'})+': '+(list.map(x=>x.c.short+(x.exam?' exam':'')+(x.items.length?' '+x.items.map(i=>sessionName(i.id)).join(', '):'')+(x.after.length?' practice':'')).join('; ')||'nothing planned'));
+    cell.onclick=()=>calGo('day',day); grid.appendChild(cell);
+  }
+  return grid;
+}
+// One day in full, with the way into each course. Today also lists what earlier days left behind.
+function calDay(cal,today){
+  const box=el('div','calday'), list=cal.days.get(calDate)||[], n=calCount(list), withItems=list.filter(x=>x.items.length).length;
+  const late=calDate===today?cal.shown.filter(c=>c.s.dated).map(c=>({c,items:c.s.days.flatMap(d=>d.items.filter(x=>x.late).map(x=>({...x,where:'planned for '+fmtDay(d.date)}))),after:[],exam:false})).filter(x=>x.items.length):[];
+  box.appendChild(el('div','csum',(n?plural(n,'session')+(withItems>1?' in '+withItems+' courses':''):list.length?'No new sessions':'Nothing planned')+(late.length?', and '+plural(calCount(late),'session')+' left from earlier days':'')+'.'));
+  const started=new Set(), block=x=>{
+    const c=x.c, b=el('div','cblock'), top=el('div','ctop'), name=el('div','cname',c.name), here=c.id===COURSE; b.style.setProperty('--c',c.color);
+    if(c.examIn>0) name.appendChild(el('small','','Exam '+fmtDay(c.exam.date)+(c.exam.time?', '+c.exam.time:'')+' · in '+plural(c.examIn,'day')));
+    top.appendChild(name); b.appendChild(top);
+    if(!started.has(c.id)){
+      started.add(c.id);
+      const go=here&&calDate===today&&courseReady&&!busy&&!sessionRuns()?c.next:null, btn=el('button',go?'primary':'',go?(go.state==='doing'?'Continue ':'Start ')+sessionName(go.id):here?'Go to the chat':'Open course'); btn.type='button';
+      btn.disabled=!here&&busy; if(btn.disabled) btn.title='The tutor is answering in the open course. Wait until it has finished.';
+      btn.onclick=()=>{ if(!here){ goCourse(c.id); return; } closeCal(); if(go) sendCommand(sessionCommand(go)); };
+      top.appendChild(btn);
+    }
+    if(x.exam) b.appendChild(calExam(c)); b.append(...x.items.map(planItem));
+    for(const t of x.after){ const p=el('div','cprac'); p.append(el('b','','Practice: '),t); b.appendChild(p); }
+    return b;
+  };
+  const first=late.map(block), rest=list.map(block);
+  if(first.length){ box.append(el('h2','','Left from earlier days'),...first); if(rest.length) box.appendChild(el('h2','','Planned for today')); }
+  box.append(...rest); return box;
+}
+function renderCal(){
+  if(!calOpen()) return;
+  const today=studyDay(Date.now()), span=calSpan(calMode,calDate), body=$('#calbody');
+  $('#caltitle').textContent=span.title;
+  for(const b of document.querySelectorAll('.calmodes button')) b.setAttribute('aria-pressed',String(b.dataset.mode===calMode));
+  const key=JSON.stringify([calMode,calDate,today,[...calHide],calList,calError,busy,sessionRuns(),courseReady]); if(key===calShown) return; calShown=key;
+  const keys=$('#calkey'), notes=$('#calnotes'), refocus=keys.contains(document.activeElement)?document.activeElement.dataset.id:'';
+  keys.innerHTML=notes.innerHTML=body.innerHTML='';
+  if(calError){
+    const p=el('div','calnote',calError+' ');
+    if(calError.startsWith('The app was')){ const b=el('button','link','Reload'); b.onclick=()=>location.reload(); p.appendChild(b); }
+    notes.appendChild(p);
+  }
+  if(!calList){ if(!calError) body.appendChild(el('div','hint','Loading…')); return; }
+  const cal=calendarData(calList,today); cal.shown=cal.courses.filter(c=>!calHide.has(c.id));
+  for(const [iso,list] of cal.days) cal.days.set(iso,list.filter(x=>!calHide.has(x.c.id)));
+  for(const c of cal.courses){
+    const b=el('button'), on=!calHide.has(c.id); b.type='button'; b.dataset.id=c.id; b.style.setProperty('--c',c.color); b.setAttribute('aria-pressed',String(on));
+    b.title=(on?'Hide ':'Show ')+c.name; b.append(el('span','cdot'),c.short);
+    if(c.exam.date) b.appendChild(el('small','',c.examIn<0?'exam done':c.examIn===0?'exam today':'exam '+fmtDay(c.exam.date).slice(4)));
+    b.onclick=()=>{ if(on) calHide.add(c.id); else calHide.delete(c.id); calKeep(); renderCal(); };
+    keys.appendChild(b); if(c.id===refocus) b.focus({preventScroll:true});
+  }
+  const bare=cal.courses.filter(c=>!c.dated&&(c.left||!c.planned));
+  if(bare.length) notes.appendChild(el('div','calnote','Not on the calendar yet, so these days will get fuller: '+andList(bare.map(c=>c.short+' ('+(c.planned?plural(c.left,'session')+' left, no days planned':'no study plan yet')+')'))+'. Open the course and ask the tutor for a schedule.'));
+  body.appendChild(calMode==='day'?calDay(cal,today):calMode==='week'?calWeek(cal,span,today):calMonth(cal,span,today));
+}
+
 // =============================== start ===============================
 // The chat as the server has it. While a reply is being written (the page was reloaded in the middle of one)
 // this runs again every 1.5 s: it adds what is new and leaves the rest, and the place on the page, alone.
@@ -3245,6 +3533,7 @@ async function loadState(){
 setStatus('Loading…'); loadPlan();
 loadState();
 loadSide();
+if(location.hash==='#calendar') openCal();
 </script>
 </body>
 </html>

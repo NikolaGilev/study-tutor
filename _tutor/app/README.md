@@ -6,14 +6,14 @@ A local browser chat that runs the semester tutor (Claude Code CLI) for every co
 
 - Double-click `start.command`, or run `python3 server.py`. The page opens at http://127.0.0.1:8765/.
 - Pick the course from the menu at the top. `?c=<course-id>` in the address opens a course directly; `--course "<folder name>"` opens it at start.
-- Options: `--no-open`, `--lan` (a phone on the same Wi-Fi, with the printed token URL), `--no-phone`, `TUTOR_PORT`, `TUTOR_PHONE_PORT`, `TUTOR_MODEL` (default `claude-opus-5-6`, set as `MODEL` in `server.py`, next to `EFFORT`; a message its safeguards flag is answered by the CLI's fallback model, for biology Opus 5, and the reply says so), `TUTOR_SEMESTER` (another semester folder).
+- Options: `--no-open`, `--lan` (a phone on the same Wi-Fi, with the printed token URL), `--no-phone`, `TUTOR_PORT`, `TUTOR_PHONE_PORT`, `TUTOR_MODEL` (default `claude-opus-5-6`, set as `MODEL` in `server.py`, next to `EFFORT`; a message its safeguards flag is answered by the CLI's fallback model, for biology Opus 5, and the reply says so; where the safeguards stop a reply part-way, the app marks the place and the tutor names what was skipped in a "Skipped (safeguards):" line), `TUTOR_SEMESTER` (another semester folder).
 
 ## Where things are
 
 | Path | What |
 |---|---|
 | `server.py` | HTTP server, course list, tutor and side-chat turns, focus timer, phone listener (iPhone shortcut and the phone camera page, with its QR code), schedule, flashcards. `TUTOR_NOTE` and `SIDE_NOTE` are what the app adds to the tutor's instructions. |
-| `index.html` | The page: schedule panel, chat, answer boxes per sub-question, multiple-choice buttons, graded-answer cards, drawing pad, phone photos, pasted screenshots, dictation, slide pictures, progress bar, focus timer, side chats, flashcards. The server fills in the token and the course list. |
+| `index.html` | The page: schedule panel, calendar, chat, answer boxes per sub-question, multiple-choice buttons, graded-answer cards, drawing pad, phone photos, pasted screenshots, dictation, slide pictures, progress bar, focus timer, side chats, flashcards. The server fills in the token and the course list. |
 | `data/` | Shared by all courses: `phone.key` (in the iPhone shortcut's address) and `app.json` (the course opened last). |
 | `<course>/study/app/data/` | One course's chat, archive, side chats, drawings and phone photos, `progress.json`, `pace.json`, `phone.json`, `cards.json`, rendered slides (a cache). |
 | `<course>/study/schedule.json` | One course's schedule: which session on which day. |
@@ -30,7 +30,16 @@ The panel on the left (**Schedule** in the header opens and closes it; the choic
 - A course without `schedule.json` shows its sessions without dates. Ask the tutor for a schedule or a new plan of the days; the format is in the semester `CLAUDE.md`.
 - Below 1000 px wide, the panel opens over the chat.
 
-`load_schedule` and `session_state` are in `server.py`; `scheduleInfo` and `scheduleWords` in the pure part of `index.html`.
+## Calendar
+
+**Calendar** in the header opens one page with the schedules of all courses together: a day, a week or a month (keys D, W, M; ← → move, T is today, Esc closes). The address then ends in `#calendar`, which can be bookmarked.
+
+- It only shows what is there: the days, the practice after them (`after`) and the exam from each course's `study/schedule.json`, what is done from its `study/PROGRESS.md`, and the exam date and time from the course profile (the row `| Date | **2027-01-27**, 08:00 |`, or a line `Exam date ...: **2027-01-20**`). Nothing is planned or changed there.
+- Click a day for its full list. Today's list also has the sessions left from earlier days. **Open course** goes to that course's chat; for the course that is open, the button starts its next session.
+- The buttons with the course names hide and show a course (remembered in the browser). A colour belongs to the course's place in the menu, so adding a folder can shift the colours.
+- A course with sessions left but no days is named in a note at the top. A course without days whose exam is over is left out.
+
+`load_schedule`, `exam_when` and `session_state` are in `server.py`; `scheduleInfo`, `scheduleWords` and `calendarData` (the calendar) in the pure part of `index.html`.
 
 ## What is kept
 
